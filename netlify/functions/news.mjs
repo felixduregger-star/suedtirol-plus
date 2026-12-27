@@ -6,35 +6,66 @@ export default async () => {
     { url: "https://www.euronews.com/rss?format=mrss&level=theme&name=sport", category: "Sport" }
   ];
 
-  const results = await Promise.all(
-    feeds.map(async feed => {
-      try {
-        const response = await fetch(feed.url);
-        if (!response.ok) return [];
+  const clean = value => value
+    .replace(/<!\[CDATA\[|\]\]>/g, "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&#39;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/\s+/g, " ")
+    .trim();
 
-        const xml = await response.text();
-        const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)];
+  const get = (content, tag) => {
+    const match = content.match(
+      new RegExp("<" + tag + "\\b[^>]*>([\\s\\S]*?)</" + tag + ">", "i")
+    );
+    return match ? match[1] : "";
+  };
 
-        return items.slice(0, 8).map(match => {
-          const content = match[1];
-          const get = tag => {
-            const found = content.match(
-              new RegExp(`<${tag}[^>]*>([\\\\s\\\\S]*?)<\\\\/${tag}>`, "i")
-            );
-            return found ? found[1].replace(/<!\\[CDATA\\[|\\]\\]>/g, "").trim() : "";
-          };
+  const results = await Promise.all(feeds.map(async feed => {
+    try {
+      const response = await fetch(feed.url);
+      if (!response.ok) return [];
 
-          const title = get("title").replace(/<[^>]*>/g, "");
-          const description = get("description").replace(/<[^>]*>/g, "").slice(0, 350);
-          const link = get("link");
+      const xml = await response.text();
+      const blocks = [...xml.matchAll(
+        /<(item|entry)\b[^>]*>([\s\S]*?)<\/\1>/gi
+      )];
 
-          return { title, description, link, category: feed.category };
-        }).filter(item => item.title && item.link);
-      } catch {
-        return [];
-      }
-    })
-  );
+      return blocks.slice(0, 10).map(match => {
+        const content = match[2];
+        const title = clean(get(content, "title"));
+        const description = clean(
+          get(content, "description") ||
+          get(content, "summary") ||
+          get(content, "content:encoded")
+        );
+
+        const linkTag = content.match(/<link\b[^>]*>/i);
+        const link = clean(get(content, "link")) ||
+          (linkTag?.[0].match(/\bhref=["']([^"']+)/i)?.[1] || "");
+
+        const image =
+          content.match(/<media:content[^>]*url=["']([^"']+)/i)?.[1] ||
+          content.match(/<enclosure[^>]*url=["']([^"']+)/i)?.[1] ||
+          content.match(/<img[^>]*src=["']([^"']+)/i)?.[1] || "";
+
+        return {
+          title,
+          description: description.slice(0, 400),
+          link,
+          image,
+          category: feed.category
+        };
+      }).filter(item => item.title && item.link);
+    } catch {
+      return [];
+    }
+  }));
 
   return new Response(JSON.stringify({
     updated: new Date().toISOString(),
@@ -42,7 +73,7 @@ export default async () => {
   }), {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "public, max-age=300"
+      "Cache-Control": "no-store"
     }
   });
 };
