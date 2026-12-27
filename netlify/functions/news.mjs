@@ -1,9 +1,10 @@
+
 export default async () => {
   const feeds = [
-    { url: "https://www.stol.it/feed", category: "Südtirol" },
-    { url: "https://www.rainews.it/rss/tutti", category: "Italien" },
-    { url: "https://www.tagesschau.de/xml/rss2", category: "Welt" },
-    { url: "https://www.euronews.com/rss?format=mrss&level=theme&name=sport", category: "Sport" }
+    { url: "https://www.stol.it/feed", category: "Südtirol", translate: false },
+    { url: "https://www.rainews.it/rss/tutti", category: "Italien", translate: true },
+    { url: "https://www.tagesschau.de/xml/rss2", category: "Welt", translate: false },
+    { url: "https://www.euronews.com/rss?format=mrss&level=theme&name=sport", category: "Sport", translate: true }
   ];
 
   const clean = value => value
@@ -26,18 +27,52 @@ export default async () => {
     return match ? match[1] : "";
   };
 
+  async function translateToGerman(title, description, language) {
+    const marker = " ### ";
+    const combined = (title + marker + description).slice(0, 450);
+
+    try {
+      const url = new URL("https://api.mymemory.translated.net/get");
+      url.searchParams.set("q", combined);
+      url.searchParams.set("langpair", language + "|de");
+
+      const response = await fetch(url);
+      if (!response.ok) return { title, description };
+
+      const data = await response.json();
+      const translated = data.responseData?.translatedText;
+
+      if (!translated || data.responseStatus !== 200) {
+        return { title, description };
+      }
+
+      const parts = clean(translated).split(marker);
+
+      if (parts.length < 2) return { title, description };
+
+      return {
+        title: parts[0].trim() || title,
+        description: parts.slice(1).join(marker).trim() || description
+      };
+    } catch {
+      return { title, description };
+    }
+  }
+
   const results = await Promise.all(feeds.map(async feed => {
     try {
       const response = await fetch(feed.url);
       if (!response.ok) return [];
 
       const xml = await response.text();
+
       const blocks = [...xml.matchAll(
         /<(item|entry)\b[^>]*>([\s\S]*?)<\/\1>/gi
       )];
 
-      return blocks.slice(0, 10).map(match => {
+      const items = blocks.slice(0, 10).map(match => {
         const content = match[2];
+
         const title = clean(get(content, "title"));
         const description = clean(
           get(content, "description") ||
@@ -46,6 +81,7 @@ export default async () => {
         );
 
         const linkTag = content.match(/<link\b[^>]*>/i);
+
         const link = clean(get(content, "link")) ||
           (linkTag?.[0].match(/\bhref=["']([^"']+)/i)?.[1] || "");
 
@@ -62,6 +98,34 @@ export default async () => {
           category: feed.category
         };
       }).filter(item => item.title && item.link);
+
+      if (!feed.translate) return items;
+
+      const translatedItems = [];
+
+      for (const item of items.slice(0, 5)) {
+        const language = feed.category === "Italien" ? "it" : "en";
+
+        const translated = await translateToGerman(
+          item.title,
+          item.description,
+          language
+        );
+
+        translatedItems.push({
+          ...item,
+          title: translated.title,
+          description: translated.description
+        });
+
+        await new Promise(resolve => setTimeout(resolve, 300));
+      }
+
+      return [
+        ...translatedItems,
+        ...items.slice(5)
+      ];
+
     } catch {
       return [];
     }
@@ -73,7 +137,7 @@ export default async () => {
   }), {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store"
+      "Cache-Control": "public, max-age=0, s-maxage=1800"
     }
   });
 };
