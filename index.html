@@ -4,374 +4,427 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#14283c">
-<title>SÜDTIROL+ | Nachrichten</title>
+<meta name="theme-color" content="#101c2c">
+<title>SÜDTIROL+ · Nachrichten</title>
+
 <style>
 :root {
-  --navy:#14283c;
-  --blue:#244e70;
-  --gold:#e5b653;
-  --paper:#f5f6f7;
-  --ink:#1c2936;
-  --muted:#75808c;
-  --line:#e6e9ed;
+  --navy:#101c2c;
+  --blue:#24547d;
+  --gold:#e8b44d;
+  --paper:#f3f5f8;
+  --text:#192638;
+  --muted:#758194;
+  --line:#e6eaf0;
 }
-*{box-sizing:border-box}
-body{
+
+* { box-sizing:border-box; }
+
+body {
   margin:0;
   background:var(--paper);
-  color:var(--ink);
-  font-family:Arial,Helvetica,sans-serif;
-  line-height:1.55;
+  color:var(--text);
+  font-family:Arial, sans-serif;
+  line-height:1.5;
 }
-header{
+
+header {
   background:var(--navy);
   color:white;
-  padding:28px 20px 25px;
+  padding:25px 20px 30px;
 }
-.header-inner,.container{
+
+.header-inner, main {
   max-width:1120px;
   margin:auto;
 }
-.brand{
-  font-size:32px;
+
+.brand {
+  font-size:30px;
   font-weight:900;
   letter-spacing:1.5px;
 }
-.brand span{color:var(--gold)}
-.tagline{
-  color:#c8d4df;
+
+.brand span { color:var(--gold); }
+
+.tagline {
+  color:#c2cedb;
   font-size:13px;
   margin-top:3px;
-  letter-spacing:.5px;
 }
-.header-note{
-  margin-top:19px;
-  color:#e4eaf0;
+
+.hero {
+  margin-top:28px;
+  max-width:650px;
+}
+
+.hero-label {
+  color:var(--gold);
+  font-size:11px;
+  font-weight:bold;
+  letter-spacing:2px;
+}
+
+.hero h1 {
+  font-size:30px;
+  line-height:1.2;
+  margin:8px 0;
+}
+
+.hero p {
+  color:#c2cedb;
+  margin:0;
   font-size:14px;
 }
-.container{padding:22px 20px}
-.toolbar{
+
+main { padding:25px 20px; }
+
+.toolbar {
   display:flex;
-  justify-content:space-between;
   align-items:center;
+  justify-content:space-between;
   flex-wrap:wrap;
-  gap:12px;
+  gap:13px;
   margin-bottom:25px;
 }
-.tabs{display:flex;gap:8px;flex-wrap:wrap}
-button{
+
+.tabs {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+}
+
+button {
   border:1px solid var(--line);
   background:white;
-  color:var(--ink);
-  padding:10px 15px;
+  color:var(--text);
   border-radius:30px;
-  font-weight:700;
+  padding:10px 16px;
+  font-weight:bold;
   cursor:pointer;
 }
-button.active{
+
+.tab.active {
   background:var(--blue);
   color:white;
   border-color:var(--blue);
 }
-.refresh{
-  border-color:var(--gold);
-  background:#fffaf0;
+
+.refresh {
+  color:var(--blue);
 }
-.intro{
-  margin:22px 0 25px;
+
+.section-heading {
+  margin-bottom:17px;
 }
-.eyebrow{
-  color:#a17a2b;
-  text-transform:uppercase;
-  font-size:11px;
-  font-weight:800;
-  letter-spacing:1.5px;
-}
-h1{
-  font-size:29px;
-  line-height:1.2;
-  margin:5px 0;
-}
-.subtitle{
-  color:var(--muted);
-  font-size:14px;
-  margin:5px 0;
-}
-.status{
-  font-size:12px;
-  color:var(--muted);
-  margin-top:12px;
-}
-.section-heading{
-  display:flex;
-  align-items:center;
-  gap:12px;
-  margin:27px 0 15px;
-}
-.section-heading h2{
-  font-size:20px;
+
+.section-heading h2 {
+  font-size:21px;
   margin:0;
 }
-.section-heading:after{
-  content:"";
-  height:1px;
-  background:var(--line);
-  flex:1;
+
+.section-heading p {
+  color:var(--muted);
+  font-size:13px;
+  margin:3px 0 0;
 }
-.grid{
+
+.status {
+  font-size:12px;
+  color:var(--muted);
+  margin-top:8px;
+}
+
+.grid {
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:17px;
+  gap:19px;
 }
-.card{
+
+.card {
   background:white;
   border:1px solid var(--line);
   border-radius:17px;
   overflow:hidden;
-  box-shadow:0 3px 12px rgba(20,40,60,.045);
+  box-shadow:0 3px 12px rgba(20,35,55,.035);
   min-width:0;
-  display:flex;
-  flex-direction:column;
+  transition:transform .18s, box-shadow .18s;
 }
-.card.featured{grid-column:1/-1}
-.photo{
+
+.card:hover {
+  transform:translateY(-3px);
+  box-shadow:0 8px 22px rgba(20,35,55,.09);
+}
+
+.card:first-child {
+  grid-column:1 / -1;
+  display:grid;
+  grid-template-columns:1.1fr 1fr;
+}
+
+.photo {
   width:100%;
-  height:210px;
+  height:205px;
   object-fit:cover;
-  background:#e2e8ed;
+  display:block;
+  background:#e2e8ef;
 }
-.featured .photo{height:340px}
-.body{padding:17px}
-.meta{
+
+.card:first-child .photo {
+  height:100%;
+  min-height:270px;
+}
+
+.body { padding:18px; }
+
+.meta {
+  color:var(--blue);
   font-size:11px;
-  color:#a17a2b;
   font-weight:800;
   letter-spacing:1px;
   text-transform:uppercase;
 }
-.card h3{
+
+.card h2 {
   font-size:19px;
   line-height:1.3;
   margin:8px 0;
 }
-.featured h3{font-size:27px}
-.desc{
-  color:#596675;
+
+.card:first-child h2 {
+  font-size:25px;
+}
+
+.desc {
+  color:#5f6d7e;
   font-size:14px;
   margin:0;
 }
-.foot{
+
+.foot {
   display:flex;
-  justify-content:space-between;
   align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
   gap:10px;
-  margin-top:16px;
+  margin-top:17px;
+  padding-top:13px;
+  border-top:1px solid var(--line);
   font-size:12px;
   color:var(--muted);
 }
-.foot a{
+
+.foot a {
   color:var(--blue);
+  font-weight:bold;
   text-decoration:none;
-  font-weight:800;
 }
-.empty,.error{
+
+.foot a:hover { text-decoration:underline; }
+
+.empty, .error {
   background:white;
+  padding:25px;
+  border-radius:15px;
+  color:var(--muted);
   border:1px solid var(--line);
-  border-radius:15px;
-  padding:22px;
-  color:var(--muted);
+  grid-column:1/-1;
 }
-.skeleton{
-  height:290px;
-  border-radius:15px;
-  background:#e8edf1;
+
+.skeleton {
+  height:300px;
+  border-radius:16px;
+  background:linear-gradient(100deg,#e7ebf0 20%,#f7f8fa 40%,#e7ebf0 60%);
+  background-size:200% 100%;
+  animation:shine 1.2s infinite;
 }
-footer{
-  max-width:1120px;
-  margin:auto;
-  padding:25px 20px 40px;
+
+@keyframes shine {
+  to { background-position-x:-200%; }
+}
+
+footer {
   text-align:center;
+  color:#8994a2;
   font-size:12px;
-  color:var(--muted);
+  padding:30px 15px 40px;
 }
-@media(max-width:650px){
-  .container{padding:17px 14px}
-  .grid{grid-template-columns:1fr}
-  .card.featured{grid-column:auto}
-  .photo{height:200px}
-  .featured .photo{height:220px}
-  .featured h3{font-size:22px}
-  h1{font-size:25px}
-  .toolbar{align-items:flex-start}
-  .refresh{width:100%}
+
+@media(max-width:680px) {
+  header { padding:22px 18px 26px; }
+  .hero h1 { font-size:25px; }
+  main { padding:20px 15px; }
+  .grid { grid-template-columns:1fr; gap:14px; }
+  .card:first-child {
+    grid-column:auto;
+    display:flex;
+  }
+  .card:first-child .photo {
+    height:200px;
+    min-height:0;
+  }
+  .card:first-child h2 { font-size:21px; }
+  .photo { height:190px; }
+  .toolbar { align-items:flex-start; }
 }
 </style>
 </head>
+
 <body>
 
 <header>
   <div class="header-inner">
     <div class="brand">SÜDTIROL<span>+</span></div>
-    <div class="tagline">NACHRICHTEN. KLAR ERKLÄRT.</div>
-    <div class="header-note">
-      Südtirol · Italien · Welt · Sport
+    <div class="tagline">Nachrichten. Klar erklärt.</div>
+
+    <div class="hero">
+      <div class="hero-label">DEIN NACHRICHTENÜBERBLICK</div>
+      <h1>Was heute wichtig ist.</h1>
+      <p>Die wichtigsten Meldungen aus Südtirol, Italien, der Welt und dem Sport – übersichtlich an einem Ort.</p>
     </div>
   </div>
 </header>
 
-<main class="container">
+<main>
 
-  <div class="intro">
-    <div class="eyebrow">Dein Nachrichtenportal</div>
-    <h1>Was heute wichtig ist.</h1>
-    <p class="subtitle">
-      Die wichtigsten Meldungen aus deiner Region und der Welt.
-    </p>
-    <div class="status" id="status">Nachrichten werden geladen ...</div>
-  </div>
-
-  <div class="toolbar">
-    <nav class="tabs">
+  <section class="toolbar">
+    <nav class="tabs" aria-label="Nachrichtenkategorien">
       <button class="tab active" data-cat="Alle">Alle</button>
       <button class="tab" data-cat="Südtirol">Südtirol</button>
       <button class="tab" data-cat="Italien">Italien</button>
       <button class="tab" data-cat="Welt">Welt</button>
       <button class="tab" data-cat="Sport">Sport</button>
     </nav>
-    <button class="refresh" id="refresh">↻ Aktualisieren</button>
-  </div>
 
-  <div class="section-heading">
-    <h2 id="section-title">Die neuesten Nachrichten</h2>
-  </div>
-  <p class="subtitle" id="section-subtitle">
-    Aktuelle Meldungen und Entwicklungen im Überblick.
-  </p>
+    <button class="refresh" id="refresh">↻ Aktualisieren</button>
+  </section>
+
+  <section class="section-heading">
+    <h2 id="heading">Aktuelle Nachrichten</h2>
+    <p>Die neuesten Meldungen auf einen Blick.</p>
+    <div class="status" id="status">Nachrichten werden geladen …</div>
+  </section>
 
   <section id="news" class="grid">
     <div class="skeleton"></div>
     <div class="skeleton"></div>
   </section>
 
+  <footer>
+    © SÜDTIROL+ · Nachrichten aus öffentlich zugänglichen RSS-Quellen.
+    Zusammenfassungen, keine vollständigen Originalartikel.
+  </footer>
+
 </main>
 
-<footer>
-  SÜDTIROL+ · Nachrichten aus öffentlich zugänglichen Quellen.
-  Kurzfassungen und Übersetzungen. Originalmeldungen sind über
-  die jeweiligen Quellen erreichbar.
-</footer>
-
 <script>
-let allNews=[];
-let current="Alle";
+let allNews = [];
+let current = 'Alle';
 
-const statusEl=document.querySelector("#status");
-const newsEl=document.querySelector("#news");
+const statusEl = document.querySelector('#status');
+const newsEl = document.querySelector('#news');
+const headingEl = document.querySelector('#heading');
 
-const descriptions={
-  "Alle":"Aktuelle Meldungen und Entwicklungen im Überblick.",
-  "Südtirol":"Was in Südtirol passiert – aus deiner Region.",
-  "Italien":"Die wichtigsten Nachrichten aus ganz Italien.",
-  "Welt":"Internationale Nachrichten und Ereignisse.",
-  "Sport":"Sportnachrichten, Ergebnisse und spannende Geschichten."
-};
-
-function esc(value=""){
-  return String(value).replace(/[&<>"']/g,c=>({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+function esc(s = '') {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#39;'
   }[c]));
 }
 
-function render(){
-  const items=current==="Alle"
-    ?allNews
-    :allNews.filter(x=>x.category===current);
+function render() {
+  const items = current === 'Alle'
+    ? allNews
+    : allNews.filter(x => x.category === current);
 
-  document.querySelector("#section-title").textContent=
-    current==="Alle"?"Die neuesten Nachrichten":current+" – Nachrichten";
+  headingEl.textContent = current === 'Alle'
+    ? 'Aktuelle Nachrichten'
+    : 'Nachrichten aus ' + current;
 
-  document.querySelector("#section-subtitle").textContent=
-    descriptions[current]||"";
-
-  if(!items.length){
-    newsEl.innerHTML=
-      '<div class="empty">Momentan sind keine Nachrichten verfügbar.</div>';
+  if (!items.length) {
+    newsEl.innerHTML =
+      '<div class="empty">Für diese Kategorie sind gerade keine Meldungen verfügbar.</div>';
     return;
   }
 
-  newsEl.innerHTML=items.map((x,i)=>{
-    const title=esc(x.title||"Nachricht");
-    const description=esc(
-      x.description||x.summary||"Weitere Informationen in der Originalmeldung."
-    );
-    const category=esc(x.category||"Nachrichten");
-    const image=x.image
-      ?`<img class="photo" loading="lazy" src="${esc(x.image)}" alt="${title}" onerror="this.style.display='none'">`
-      :"";
-    const link=esc(x.link||"#");
-    const date=esc(x.date||"");
+  newsEl.innerHTML = items.map(x => `
+    <article class="card">
+      ${x.image ? `
+        <img class="photo"
+          loading="lazy"
+          src="${esc(x.image)}"
+          alt="${esc(x.title)}"
+          onerror="this.style.display='none'">
+      ` : ''}
 
-    return `
-      <article class="card ${i===0?"featured":""}">
-        ${image}
-        <div class="body">
-          <div class="meta">${category} · SÜDTIROL+</div>
-          <h3>${title}</h3>
-          <p class="desc">${description}</p>
-          <div class="foot">
-            <span>${date}</span>
-            <a href="${link}" target="_blank" rel="noopener noreferrer">
-              Originalmeldung ↗
-            </a>
-          </div>
+      <div class="body">
+        <div class="meta">${esc(x.category)} · ${esc(x.source)}</div>
+        <h2>${esc(x.title)}</h2>
+        <p class="desc">${esc(x.summary || 'Weitere Informationen in der Originalmeldung.')}</p>
+
+        <div class="foot">
+          <span>${esc(x.date || '')}</span>
+          <a href="${esc(x.link)}" target="_blank" rel="noopener">
+            Quelle ansehen ↗
+          </a>
         </div>
-      </article>
-    `;
-  }).join("");
+      </div>
+    </article>
+  `).join('');
 }
 
-async function load(force=false){
-  statusEl.textContent="Nachrichten werden aktualisiert ...";
-  newsEl.innerHTML=
+async function load(force = false) {
+  statusEl.textContent = 'Nachrichten werden aktualisiert …';
+
+  newsEl.innerHTML =
     '<div class="skeleton"></div><div class="skeleton"></div>';
 
-  try{
-    const response=await fetch(
-      "/.netlify/functions/news"+(force?"?refresh=1":""),
-      {cache:"no-store"}
+  try {
+    const r = await fetch(
+      '/.netlify/functions/news' + (force ? '?refresh=1' : ''),
+      { cache:'no-store' }
     );
 
-    if(!response.ok)throw new Error("HTTP "+response.status);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
 
-    const data=await response.json();
-    allNews=data.items||[];
+    const data = await r.json();
+    allNews = data.items || [];
 
-    statusEl.textContent=
-      "Stand: "+new Date(data.updated||Date.now()).toLocaleString(
-        "de-DE",{dateStyle:"medium",timeStyle:"short"}
-      )+" · "+allNews.length+" Meldungen";
+    statusEl.textContent =
+      `Stand: ${new Date(data.updated || Date.now()).toLocaleString('de-DE', {
+        dateStyle:'medium',
+        timeStyle:'short'
+      })} · ${allNews.length} Meldungen`;
 
     render();
-  }catch(error){
-    statusEl.textContent="Nachrichten konnten nicht geladen werden.";
-    newsEl.innerHTML=
-      '<div class="error">Bitte versuche es später erneut.</div>';
+
+  } catch (e) {
+    statusEl.textContent =
+      'Die Nachrichten konnten gerade nicht geladen werden.';
+
+    newsEl.innerHTML = `
+      <div class="error">
+        Bitte prüfe deine Internetverbindung oder versuche es später erneut.
+        Falls die Seite gerade neu veröffentlicht wurde, warte kurz und lade sie erneut.
+      </div>
+    `;
   }
 }
 
-document.querySelectorAll(".tab").forEach(button=>{
-  button.addEventListener("click",()=>{
-    document.querySelector(".tab.active").classList.remove("active");
-    button.classList.add("active");
-    current=button.dataset.cat;
+document.querySelectorAll('.tab').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelector('.tab.active').classList.remove('active');
+    b.classList.add('active');
+    current = b.dataset.cat;
     render();
   });
 });
 
-document.querySelector("#refresh").addEventListener(
-  "click",()=>load(true)
-);
+document.querySelector('#refresh')
+  .addEventListener('click', () => load(true));
 
 load();
 </script>
