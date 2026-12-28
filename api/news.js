@@ -966,7 +966,7 @@ export default async function handler(req, res) {
         : "",
       link: item.link,
       date: item.date,
-      image: "",
+      image: safeUrl(item.image),
       imageFallback: false,
       videoUrl: item.videoUrl || "",
       videoType: item.videoType || "",
