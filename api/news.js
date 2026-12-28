@@ -251,7 +251,7 @@ async function fetchFeed(feed) {
         "User-Agent": "Mozilla/5.0 (compatible; SuedtirolPlus/2.0)",
         "Accept": "application/rss+xml, application/xml, text/xml"
       },
-      signal: AbortSignal.timeout(10000)
+      signal: AbortSignal.timeout(6000)
     });
 
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -911,56 +911,47 @@ function removeDuplicates(items) {
 // ------------------------------------
 
 export default async function handler(req, res) {
-  res.setHeader("Cache-Control", "s-maxage=900, stale-while-revalidate=1800");
+  res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=900");
   res.setHeader("Access-Control-Allow-Origin", "*");
 
   if (req.method !== "GET") {
-    return res.status(405).json({
-      error: "Methode nicht erlaubt"
-    });
+    return res.status(405).json({ error: "Methode nicht erlaubt" });
   }
 
   try {
-    const usedUrls = new Set();
+    // Feeds parallel laden und die Nachrichten sofort zurückgeben.
+    // Aufwendige Artikel-, Bild- und Zusatzrecherchen laufen nicht mehr
+    // innerhalb dieses zeitkritischen API-Aufrufs.
     const feedResults = await Promise.all(FEEDS.map(fetchFeed));
-
     let items = removeDuplicates(feedResults.flat());
 
     items.sort((a, b) =>
       (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0)
     );
 
-    await enrichItems(items, usedUrls);
-
-    const finalItems = await processWithLimit(items, 4, async item => {
-      const [title, description] = await Promise.all([
-        translateText(item.title, item.language),
-        translateText(item.description, item.language)
-      ]);
-
-      return {
-        title,
-        description: limit(description),
-        link: item.link,
-        date: item.date,
-        image: item.image || "",
-        imageFallback: Boolean(item.imageFallback),
-        videoUrl: item.videoUrl || "",
-        videoType: item.videoType || "",
-        source: item.source,
-        category: item.category,
-        additionalSources: item.additionalSources || []
-      };
-    });
+    items = items.slice(0, 60).map(item => ({
+      title: item.title,
+      description: item.description || (
+        "Zu dieser Meldung liegt derzeit nur eine kurze Vorschau vor. " +
+        "Öffne den Originalbericht für weitere Informationen."
+      ),
+      link: item.link,
+      date: item.date,
+      image: item.image || "",
+      imageFallback: false,
+      videoUrl: item.videoUrl || "",
+      videoType: item.videoType || "",
+      source: item.source,
+      category: item.category,
+      additionalSources: []
+    }));
 
     return res.status(200).json({
       updated: new Date().toISOString(),
-      items: finalItems
+      items
     });
-
   } catch (error) {
     console.error("API-Fehler:", error);
-
     return res.status(500).json({
       error: "Nachrichten konnten nicht geladen werden"
     });
