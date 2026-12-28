@@ -10,16 +10,28 @@ function clean(value=""){
  return text.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ")
   .replace(/<[^>]*>/g," ").replace(/https?:\/\/\S+/g," ").replace(/[|]+/g," ").replace(/\s+/g," ").trim();
 }
-async function translateToGerman(value){
- const text=String(value||"").trim();if(!text)return "";
- try{
-  const chunks=text.match(/[\s\S]{1,3500}/g)||[];
-  const result=await Promise.all(chunks.map(async chunk=>{
-   const url="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=de&dt=t&q="+encodeURIComponent(chunk);
-   const response=await fetch(url,{signal:AbortSignal.timeout(7000)});if(!response.ok)throw new Error("Übersetzung nicht verfügbar");
-   const data=await response.json();return (data[0]||[]).map(part=>part[0]||"").join("");
-  }));return result.join(" ").trim()||text;
- }catch(error){console.warn("Automatische Übersetzung:",error.message);return text;}
+async function translateToGerman(value,sourceLanguage="auto"){
+ const text=String(value||"").trim();
+ if(!text)return "";
+ if(sourceLanguage==="de")return text;
+ const chunks=text.match(/[\s\S]{1,3000}/g)||[];
+ const translated=[];
+ for(const chunk of chunks){
+  let success="";
+  const languages=[sourceLanguage,"auto"].filter((v,i,arr)=>v&&arr.indexOf(v)===i);
+  for(const language of languages){
+   try{
+    const url="https://translate.googleapis.com/translate_a/single?client=gtx&sl="+encodeURIComponent(language)+"&tl=de&dt=t&q="+encodeURIComponent(chunk);
+    const response=await fetch(url,{headers:{"Accept":"application/json"},signal:AbortSignal.timeout(9000)});
+    if(!response.ok)throw new Error("HTTP "+response.status);
+    const data=await response.json();
+    const candidate=(data[0]||[]).map(part=>part?.[0]||"").join("").trim();
+    if(candidate&&candidate!==chunk.trim()){success=candidate;break;}
+   }catch(error){console.warn("Übersetzungsversuch:",language,error.message);}
+  }
+  translated.push(success||chunk);
+ }
+ return translated.join(" ").trim();
 }
 function headlineReport(title,description=""){
  const headline=clean(title).replace(/[.!?]+$/,"").trim();
@@ -64,7 +76,9 @@ export default async function handler(req,res){
  res.setHeader("Cache-Control","s-maxage=180, stale-while-revalidate=300");
  if(req.method!=="POST")return res.status(405).json({error:"Methode nicht erlaubt"});
  let body=req.body;if(typeof body==="string"){try{body=JSON.parse(body)}catch{return res.status(400).json({error:"Ungültige Anfrage"})}}
- const title=clean(body?.title||"").slice(0,300);
+ const sourceLanguage=String(body?.language||"auto").toLowerCase();
+ const rawTitle=clean(body?.title||"").slice(0,300);
+ const title=await translateToGerman(rawTitle,sourceLanguage);
  const description=clean(body?.description||"").replace(/^[\s\-–—•|]+$/g,"").slice(0,7000);
  const link=clean(body?.link||"");
  if(!title)return res.status(400).json({error:"Titel fehlt"});
@@ -84,7 +98,7 @@ export default async function handler(req,res){
     const headline=clean(tag(entry,"title"));
     const text=clean(tag(entry,"description"));
     const itemLink=clean(tag(entry,"link"));
-    return {headline,text,link:itemLink,score:score(title,headline)};
+    return {headline,text,link:itemLink,language:hl,score:score(title,headline)};
    }).filter(x=>x.text.length>55&&x.score>=0.12);
   }catch(error){console.error("Internationale Suche:",gl,error.message);return [];}
  }
@@ -93,13 +107,13 @@ export default async function handler(req,res){
   fetchPageText(link)
  ]);
  const [translatedDescription,translatedPage]=await Promise.all([
-  translateToGerman(description),translateToGerman(pageTextRaw)
+  translateToGerman(description,sourceLanguage),translateToGerman(pageTextRaw,"auto")
  ]);
  const items=internationalResults.flat().sort((a,b)=>b.score-a.score).slice(0,30);
  const pieces=[];
  if(translatedDescription.length>35)pieces.push(translatedDescription);
  if(translatedPage.length>120)pieces.push(translatedPage);
- const translatedItems=await Promise.all(items.map(async item=>({...item,text:await translateToGerman(item.text)})));
+ const translatedItems=await Promise.all(items.map(async item=>({...item,text:await translateToGerman(item.text,item.language)})));
  for(const item of translatedItems){
   const useful=clean(item.text);
   if(useful.length>35&&!pieces.some(p=>score(p,useful)>0.72))pieces.push(useful);
