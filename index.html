@@ -11,27 +11,21 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif;transition:background .25s,color .25s}
 body.dark{--bg:#111a16;--surface:#1b2821;--text:#edf4ee;--muted:#aab8ae;--green:#a4d3b5;--green2:#79b991;--line:#304037;--shadow:0 8px 28px #0003}
-body.small{font-size:14px}
-body.large{font-size:18px}
-body.xlarge{font-size:20px}
-button,input,select{font:inherit}
-button{cursor:pointer}
-
+body.small{font-size:14px}body.large{font-size:18px}body.xlarge{font-size:20px}
+button,input,select{font:inherit}button{cursor:pointer}
 header{height:470px;position:relative;overflow:hidden;background:#314b3d}
 .hero-image{position:absolute;inset:0;background-size:cover;background-position:center 45%;opacity:1;transform:scale(1.015);transition:opacity .7s ease,transform 1.2s ease}
 header:before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(8,24,16,.48),rgba(8,24,16,.08) 85%)}
 header:after{content:"";position:absolute;z-index:2;left:0;right:0;bottom:0;height:250px;background:linear-gradient(to bottom,transparent 0%,color-mix(in srgb,var(--bg) 8%,transparent) 35%,color-mix(in srgb,var(--bg) 42%,transparent) 65%,color-mix(in srgb,var(--bg) 82%,transparent) 85%,var(--bg) 100%);pointer-events:none}
 .hero-inner{position:relative;z-index:3;max-width:1180px;margin:auto;padding:25px 24px}
 .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.logo{font-size:25px;font-weight:900;letter-spacing:2px;color:white}
-.logo span{color:#c7e0b5}
+.logo{font-size:25px;font-weight:900;letter-spacing:2px;color:white}.logo span{color:#c7e0b5}
 .top-actions{display:flex;gap:9px}
 .top-actions button{border:1px solid #ffffff70;background:#ffffff20;color:white;border-radius:30px;padding:10px 14px;backdrop-filter:blur(8px)}
 .hero-copy{margin-top:110px;max-width:650px;color:white}
 .eyebrow{font-size:12px;letter-spacing:3px;font-weight:bold;color:#d4e7d0}
 .hero-copy h1{font-size:clamp(38px,6vw,66px);line-height:1.02;margin:14px 0}
 .hero-copy p{font-size:17px;line-height:1.6;color:#edf2ed;max-width:510px}
-
 main{max-width:1180px;margin:-8px auto 70px;padding:0 24px;position:relative;z-index:4}
 .toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:22px}
 .search{flex:1;min-width:190px;background:var(--surface);border:1px solid var(--line);border-radius:30px;padding:12px 17px;color:var(--text);outline:none}
@@ -39,8 +33,7 @@ main{max-width:1180px;margin:-8px auto 70px;padding:0 24px;position:relative;z-i
 .pill.active{background:var(--green);color:white;border-color:var(--green)}
 .section{margin:35px 0}
 .section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
-.section-head h2{font-size:25px;margin:0}
-.section-head span{font-size:13px;color:var(--muted)}
+.section-head h2{font-size:25px;margin:0}.section-head span{font-size:13px;color:var(--muted)}
 .news-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:17px;overflow:hidden;box-shadow:var(--shadow);transition:transform .2s}
 .card:hover{transform:translateY(-3px)}
@@ -56,8 +49,7 @@ main{max-width:1180px;margin:-8px auto 70px;padding:0 24px;position:relative;z-i
 .card p{font-size:14px;line-height:1.55;color:var(--muted);margin:0 0 15px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .card-buttons{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .read-more,.icon-btn{border:0;background:transparent;color:var(--green2);font-weight:bold;padding:7px 0}
-.icon-btn{font-size:19px;padding:5px 8px}
-.icon-btn.saved{color:#d39a2e}
+.icon-btn{font-size:19px;padding:5px 8px}.icon-btn.saved{color:#d39a2e}
 .empty{padding:35px;text-align:center;background:var(--surface);border:1px dashed var(--line);border-radius:16px;color:var(--muted)}
 #detail{display:none;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,4vw,42px);box-shadow:var(--shadow)}
 #detail .back{border:0;background:transparent;color:var(--green2);font-weight:bold;padding:0 0 20px}
@@ -97,93 +89,93 @@ body.no-animations *,body.no-animations *:before,body.no-animations *:after{tran
 </head>
 <body>
 <header>
-  <div class="hero-image" id="heroImage"></div>
-  <div class="hero-inner">
-    <div class="topbar">
-      <div class="logo">SÜDTIROL<span>+</span></div>
-      <div class="top-actions">
-        <button onclick="showHome()">Startseite</button>
-        <button onclick="openSettings()">⚙ Einstellungen</button>
-      </div>
-    </div>
-    <div class="hero-copy">
-      <div class="eyebrow">AKTUELL. REGIONAL. INTERNATIONAL.</div>
-      <h1>Die Welt im Blick.<br>Daheim in Südtirol.</h1>
-      <p>Die wichtigsten Nachrichten aus Südtirol, Italien und der Welt. Dazu die neuesten Sportmeldungen – übersichtlich an einem Ort.</p>
-    </div>
-  </div>
+<div class="hero-image" id="heroImage"></div>
+<div class="hero-inner">
+<div class="topbar">
+<div class="logo">SÜDTIROL<span>+</span></div>
+<div class="top-actions">
+<button onclick="showHome()">Startseite</button>
+<button onclick="openSettings()">⚙ Einstellungen</button>
+</div>
+</div>
+<div class="hero-copy">
+<div class="eyebrow">AKTUELL. REGIONAL. INTERNATIONAL.</div>
+<h1>Die Welt im Blick.<br>Daheim in Südtirol.</h1>
+<p>Die wichtigsten Nachrichten aus Südtirol, Italien und der Welt. Dazu die neuesten Sportmeldungen – übersichtlich an einem Ort.</p>
+</div>
+</div>
 </header>
 
 <main>
-  <div id="homeView">
-    <div class="toolbar">
-      <input id="searchInput" class="search" placeholder="🔎 Nachrichten suchen ..." oninput="renderNews()">
-      <button class="pill active" id="allButton" onclick="setView('all')">Alle</button>
-      <button class="pill" id="savedButton" onclick="setView('saved')">☆ Merkliste</button>
-      <button class="pill" id="unreadButton" onclick="setView('unread')">Ungelesen</button>
-      <button class="pill" id="refreshButton" onclick="loadNews(true)">↻ Aktualisieren</button>
-    </div>
-    <div id="lastUpdated" style="color:var(--muted);font-size:12px;margin:0 0 22px"></div>
-    <div id="newsSections">
-      <section class="section" id="section-suedtirol"><div class="section-head"><h2>🏔 Südtirol</h2><span id="count-suedtirol"></span></div><div class="news-grid" id="suedtirol"></div></section>
-      <section class="section" id="section-italien"><div class="section-head"><h2>🇮🇹 Italien</h2><span id="count-italien"></span></div><div class="news-grid" id="italien"></div></section>
-      <section class="section" id="section-welt"><div class="section-head"><h2>🌍 Welt</h2><span id="count-welt"></span></div><div class="news-grid" id="welt"></div></section>
-      <section class="section" id="section-sport"><div class="section-head"><h2>⚽ Sport</h2><span id="count-sport"></span></div><div class="news-grid" id="sport"></div></section>
-    </div>
-  </div>
+<div id="homeView">
+<div class="toolbar">
+<input id="searchInput" class="search" placeholder="🔎 Nachrichten suchen ..." oninput="renderNews()">
+<button class="pill active" id="allButton" onclick="setView('all')">Alle</button>
+<button class="pill" id="savedButton" onclick="setView('saved')">☆ Merkliste</button>
+<button class="pill" id="unreadButton" onclick="setView('unread')">Ungelesen</button>
+<button class="pill" id="refreshButton" onclick="loadNews(true)">↻ Aktualisieren</button>
+</div>
+<div id="lastUpdated" style="color:var(--muted);font-size:12px;margin:0 0 22px"></div>
+<div id="newsSections">
+<section class="section" id="section-suedtirol"><div class="section-head"><h2>🏔 Südtirol</h2><span id="count-suedtirol"></span></div><div class="news-grid" id="suedtirol"></div></section>
+<section class="section" id="section-italien"><div class="section-head"><h2>🇮🇹 Italien</h2><span id="count-italien"></span></div><div class="news-grid" id="italien"></div></section>
+<section class="section" id="section-welt"><div class="section-head"><h2>🌍 Welt</h2><span id="count-welt"></span></div><div class="news-grid" id="welt"></div></section>
+<section class="section" id="section-sport"><div class="section-head"><h2>⚽ Sport</h2><span id="count-sport"></span></div><div class="news-grid" id="sport"></div></section>
+</div>
+</div>
 
-  <article id="detail">
-    <button class="back" onclick="showHome()">← Zurück zu den Nachrichten</button>
-    <div class="detail-meta" id="detailMeta"></div>
-    <h1 id="detailTitle"></h1>
-    <img class="detail-image" id="detailImage" alt="">
-    <div id="videoArea"></div>
-    <div class="detail-text" id="detailText"></div>
-    <a class="source-link" id="detailLink" target="_blank" rel="noopener noreferrer">Originalbericht öffnen ↗</a>
-  </article>
+<article id="detail">
+<button class="back" onclick="showHome()">← Zurück zu den Nachrichten</button>
+<div class="detail-meta" id="detailMeta"></div>
+<h1 id="detailTitle"></h1>
+<img class="detail-image" id="detailImage" alt="">
+<div id="videoArea"></div>
+<div class="detail-text" id="detailText"></div>
+<a class="source-link" id="detailLink" target="_blank" rel="noopener noreferrer">Originalbericht öffnen ↗</a>
+</article>
 </main>
 
 <footer>SÜDTIROL+ · Dein Nachrichtenüberblick</footer>
 
 <div class="overlay" id="settingsOverlay" onclick="if(event.target===this)closeSettings()">
 <aside class="drawer">
-  <div class="drawer-head"><h2>⚙ Einstellungen</h2><button class="close" onclick="closeSettings()">×</button></div>
-  <div class="setting-group">
-    <h3>DARSTELLUNG</h3>
-    <div class="setting-row"><label for="themeSetting">Design</label><select id="themeSetting" onchange="saveSetting('theme',this.value);applySettings()"><option value="light">Hell</option><option value="dark">Dunkel</option><option value="auto">Automatisch</option></select></div>
-    <div class="setting-row"><label for="fontSetting">Schriftgröße</label><select id="fontSetting" onchange="saveSetting('font',this.value);applySettings()"><option value="small">Klein</option><option value="normal">Normal</option><option value="large">Groß</option><option value="xlarge">Extra groß</option></select></div>
-    <div class="setting-row"><label for="compactSetting">Kompakte Karten</label><input class="switch" type="checkbox" id="compactSetting" onchange="saveSetting('compact',this.checked);applySettings()"></div>
-    <div class="setting-row"><label for="animationSetting">Animationen</label><input class="switch" type="checkbox" id="animationSetting" checked onchange="saveSetting('animations',this.checked);applySettings()"></div>
-  </div>
-  <div class="setting-group">
-    <h3>NACHRICHTEN</h3>
-    <div class="setting-row"><label for="sortSetting">Sortierung</label><select id="sortSetting" onchange="saveSetting('sort',this.value);renderNews()"><option value="newest">Neueste zuerst</option><option value="oldest">Älteste zuerst</option><option value="source">Nach Quelle</option></select></div>
-    <div class="setting-row"><label for="refreshSetting">Automatische Aktualisierung</label><select id="refreshSetting" onchange="saveSetting('refresh',this.value);restartRefresh()"><option value="0">Aus</option><option value="5">Alle 5 Minuten</option><option value="15">Alle 15 Minuten</option><option value="30">Alle 30 Minuten</option><option value="60">Alle 60 Minuten</option></select></div>
-    <div class="setting-row"><label for="hideReadSetting">Gelesene ausblenden</label><input class="switch" type="checkbox" id="hideReadSetting" onchange="saveSetting('hideRead',this.checked);renderNews()"></div>
-    <div class="setting-row"><label for="showSuedtirol">Südtirol anzeigen</label><input class="switch" type="checkbox" id="showSuedtirol" checked onchange="saveSetting('showSuedtirol',this.checked);renderNews()"></div>
-    <div class="setting-row"><label for="showItaly">Italien anzeigen</label><input class="switch" type="checkbox" id="showItaly" checked onchange="saveSetting('showItaly',this.checked);renderNews()"></div>
-    <div class="setting-row"><label for="showWorld">Welt anzeigen</label><input class="switch" type="checkbox" id="showWorld" checked onchange="saveSetting('showWorld',this.checked);renderNews()"></div>
-    <div class="setting-row"><label for="showSport">Sport anzeigen</label><input class="switch" type="checkbox" id="showSport" checked onchange="saveSetting('showSport',this.checked);renderNews()"></div>
-  </div>
-  <div class="setting-group">
-    <h3>DEINE ÜBERSICHT</h3>
-    <button class="setting-action" onclick="showMissed()">📰 Was habe ich verpasst?</button>
-    <button class="setting-action" onclick="showDailyOverview()">☀️ Mein Tagesüberblick</button>
-    <button class="setting-action" onclick="setView('saved')">☆ Meine Merkliste</button>
-    <button class="setting-action" onclick="clearRead()">✓ Lesestatus zurücksetzen</button>
-  </div>
-  <div class="setting-group">
-    <h3>BENACHRICHTIGUNGEN</h3>
-    <div class="setting-row"><label for="notifySetting">Neue Nachrichten melden (bei geöffneter Website)</label><input class="switch" type="checkbox" id="notifySetting" onchange="toggleNotifications(this.checked)"></div>
-    <p style="font-size:12px;color:var(--muted)">Benachrichtigungen benötigen die Erlaubnis deines Browsers.</p>
-  </div>
-  <div class="setting-group">
-    <h3>SONSTIGES</h3>
-    <button class="setting-action" onclick="clearSearch()">⌕ Suchfeld leeren</button>
-    <button class="setting-action" onclick="resetSettings()">↺ Einstellungen zurücksetzen</button>
-    <button class="setting-action" onclick="sendFeedback()">✉ Feedback senden</button>
-    <p style="font-size:12px;color:var(--muted)">SÜDTIROL+ · Dein Nachrichtenüberblick.</p>
-  </div>
+<div class="drawer-head"><h2>⚙ Einstellungen</h2><button class="close" onclick="closeSettings()">×</button></div>
+<div class="setting-group">
+<h3>DARSTELLUNG</h3>
+<div class="setting-row"><label for="themeSetting">Design</label><select id="themeSetting" onchange="saveSetting('theme',this.value);applySettings()"><option value="light">Hell</option><option value="dark">Dunkel</option><option value="auto">Automatisch</option></select></div>
+<div class="setting-row"><label for="fontSetting">Schriftgröße</label><select id="fontSetting" onchange="saveSetting('font',this.value);applySettings()"><option value="small">Klein</option><option value="normal">Normal</option><option value="large">Groß</option><option value="xlarge">Extra groß</option></select></div>
+<div class="setting-row"><label for="compactSetting">Kompakte Karten</label><input class="switch" type="checkbox" id="compactSetting" onchange="saveSetting('compact',this.checked);applySettings()"></div>
+<div class="setting-row"><label for="animationSetting">Animationen</label><input class="switch" type="checkbox" id="animationSetting" checked onchange="saveSetting('animations',this.checked);applySettings()"></div>
+</div>
+<div class="setting-group">
+<h3>NACHRICHTEN</h3>
+<div class="setting-row"><label for="sortSetting">Sortierung</label><select id="sortSetting" onchange="saveSetting('sort',this.value);renderNews()"><option value="newest">Neueste zuerst</option><option value="oldest">Älteste zuerst</option><option value="source">Nach Quelle</option></select></div>
+<div class="setting-row"><label for="refreshSetting">Automatische Aktualisierung</label><select id="refreshSetting" onchange="saveSetting('refresh',this.value);restartRefresh()"><option value="0">Aus</option><option value="5">Alle 5 Minuten</option><option value="15">Alle 15 Minuten</option><option value="30">Alle 30 Minuten</option><option value="60">Alle 60 Minuten</option></select></div>
+<div class="setting-row"><label for="hideReadSetting">Gelesene ausblenden</label><input class="switch" type="checkbox" id="hideReadSetting" onchange="saveSetting('hideRead',this.checked);renderNews()"></div>
+<div class="setting-row"><label for="showSuedtirol">Südtirol anzeigen</label><input class="switch" type="checkbox" id="showSuedtirol" checked onchange="saveSetting('showSuedtirol',this.checked);renderNews()"></div>
+<div class="setting-row"><label for="showItaly">Italien anzeigen</label><input class="switch" type="checkbox" id="showItaly" checked onchange="saveSetting('showItaly',this.checked);renderNews()"></div>
+<div class="setting-row"><label for="showWorld">Welt anzeigen</label><input class="switch" type="checkbox" id="showWorld" checked onchange="saveSetting('showWorld',this.checked);renderNews()"></div>
+<div class="setting-row"><label for="showSport">Sport anzeigen</label><input class="switch" type="checkbox" id="showSport" checked onchange="saveSetting('showSport',this.checked);renderNews()"></div>
+</div>
+<div class="setting-group">
+<h3>DEINE ÜBERSICHT</h3>
+<button class="setting-action" onclick="showMissed()">📰 Was habe ich verpasst?</button>
+<button class="setting-action" onclick="showDailyOverview()">☀️ Mein Tagesüberblick</button>
+<button class="setting-action" onclick="setView('saved')">☆ Meine Merkliste</button>
+<button class="setting-action" onclick="clearRead()">✓ Lesestatus zurücksetzen</button>
+</div>
+<div class="setting-group">
+<h3>BENACHRICHTIGUNGEN</h3>
+<div class="setting-row"><label for="notifySetting">Neue Nachrichten melden (bei geöffneter Website)</label><input class="switch" type="checkbox" id="notifySetting" onchange="toggleNotifications(this.checked)"></div>
+<p style="font-size:12px;color:var(--muted)">Benachrichtigungen benötigen die Erlaubnis deines Browsers.</p>
+</div>
+<div class="setting-group">
+<h3>SONSTIGES</h3>
+<button class="setting-action" onclick="clearSearch()">⌕ Suchfeld leeren</button>
+<button class="setting-action" onclick="resetSettings()">↺ Einstellungen zurücksetzen</button>
+<button class="setting-action" onclick="sendFeedback()">✉ Feedback senden</button>
+<p style="font-size:12px;color:var(--muted)">SÜDTIROL+ · Dein Nachrichtenüberblick.</p>
+</div>
 </aside>
 </div>
 <div class="toast" id="toast"></div>
@@ -191,8 +183,32 @@ body.no-animations *,body.no-animations *:before,body.no-animations *:after{tran
 <script>
 const API_URL="/api/news";
 
-/* Startbilder: Diese fünf Bilder stehen sofort zur Verfügung. */
-const HERO_IMAGES=[
+/* Viele verschiedene Südtirol- und Dolomiten-Suchbegriffe */
+const HERO_SEARCHES=[
+ "Dolomites South Tyrol landscape",
+ "Dolomites Italy mountain panorama",
+ "South Tyrol Alps landscape",
+ "Alto Adige mountains",
+ "Val Gardena Dolomites",
+ "Seiser Alm South Tyrol",
+ "Tre Cime di Lavaredo",
+ "Lago di Braies Dolomites",
+ "Seceda Dolomites",
+ "Rosengarten Dolomites",
+ "Val di Funes South Tyrol",
+ "South Tyrol mountain lake",
+ "Dolomites sunrise mountains",
+ "Dolomites mountain village",
+ "South Tyrol autumn landscape",
+ "South Tyrol winter mountains",
+ "Dolomites summer landscape",
+ "Merano mountains South Tyrol",
+ "Alta Badia Dolomites",
+ "Ortisei South Tyrol landscape"
+];
+
+/* Fünf sofort verfügbare Bilder für einen schnellen Start */
+const HERO_FALLBACKS=[
  "https://images.unsplash.com/photo-1577555729254-3273471da3b2?auto=format&fit=crop&w=1600&q=75",
  "https://images.unsplash.com/photo-1692085450034-3e7b05de83ed?auto=format&fit=crop&w=1600&q=75",
  "https://images.unsplash.com/photo-1793945870608-fa325f7faed5?auto=format&fit=crop&w=1600&q=75",
@@ -200,27 +216,21 @@ const HERO_IMAGES=[
  "https://images.unsplash.com/photo-1580118797218-2413f9d2e36b?auto=format&fit=crop&w=1600&q=75"
 ];
 
-const HERO_SEARCHES=[
- "South Tyrol Dolomites landscape",
- "Alto Adige mountain landscape",
- "South Tyrol mountains",
- "Dolomites South Tyrol lake"
-];
-
-let extraHeroImages=[];
+let heroImages=[...HERO_FALLBACKS];
 let heroBag=[];
 let heroSearchStarted=false;
+let heroLoading=false;
+let settings={theme:"light",font:"normal",compact:false,animations:true,sort:"newest",refresh:"15",hideRead:false,showSuedtirol:true,showItaly:true,showWorld:true,showSport:true,notifications:false};
 
-const defaults={theme:"light",font:"normal",compact:false,animations:true,sort:"newest",refresh:"15",hideRead:false,showSuedtirol:true,showItaly:true,showWorld:true,showSport:true,notifications:false};
-let settings={...defaults};
-try{settings={...defaults,...JSON.parse(localStorage.getItem("suedtirol_settings")||"{}")}}catch{}
-let allNews=[],currentView="all",refreshTimer=null,lastVisit=Number(localStorage.getItem("suedtirol_last_visit")||Date.now());
+try{settings={...settings,...JSON.parse(localStorage.getItem("suedtirol_settings")||"{}")}}catch{}
+
+let allNews=[],currentView="all",refreshTimer=null;
+let lastVisit=Number(localStorage.getItem("suedtirol_last_visit")||Date.now());
 
 function saveSetting(key,value){settings[key]=value;localStorage.setItem("suedtirol_settings",JSON.stringify(settings))}
 function toast(message){
  const el=document.getElementById("toast");
- el.textContent=message;
- el.style.display="block";
+ el.textContent=message;el.style.display="block";
  clearTimeout(window.toastTimer);
  window.toastTimer=setTimeout(()=>el.style.display="none",2500);
 }
@@ -234,44 +244,70 @@ function shuffleArray(array){
  return result;
 }
 
-/* Zusätzliche Bilder werden erst nach dem ersten Seitenaufbau gesucht. */
+/* Wikimedia-Bildersuche: 20 Suchbegriffe mit jeweils bis zu 20 Treffern. */
 async function searchCommonsImages(search){
- const url="https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch="+encodeURIComponent(search+" filetype:bitmap")+"&gsrlimit=12&prop=imageinfo&iiprop=url&iiurlwidth=1600&format=json&origin=*";
+ const url="https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch="+encodeURIComponent(search+" filetype:bitmap")+"&gsrlimit=20&prop=imageinfo&iiprop=url&iiurlwidth=1600&format=json&origin=*";
  const response=await fetch(url);
  if(!response.ok)throw new Error("Bildersuche fehlgeschlagen");
  const data=await response.json();
+
  return Object.values(data.query?.pages||{})
   .map(page=>page.imageinfo?.[0]?.thumburl)
   .filter(Boolean);
 }
 
+/* Die Suchanfragen werden in kleinen Gruppen ausgeführt. */
 async function loadExtraHeroImages(){
- if(heroSearchStarted)return;
+ if(heroSearchStarted||heroLoading)return;
  heroSearchStarted=true;
+ heroLoading=true;
 
- const results=await Promise.allSettled(
-  HERO_SEARCHES.map(searchCommonsImages)
- );
+ const collected=[];
+ const seen=new Set(HERO_FALLBACKS);
 
- const found=results
-  .filter(result=>result.status==="fulfilled")
-  .flatMap(result=>result.value);
+ try{
+  for(let i=0;i<HERO_SEARCHES.length;i+=4){
+   const group=HERO_SEARCHES.slice(i,i+4);
+   const results=await Promise.allSettled(group.map(searchCommonsImages));
 
- extraHeroImages=[...new Set(found)]
-  .filter(url=>!HERO_IMAGES.includes(url));
+   for(const result of results){
+    if(result.status!=="fulfilled")continue;
+    for(const url of result.value){
+     if(!seen.has(url)){
+      seen.add(url);
+      collected.push(url);
+     }
+    }
+   }
 
- heroBag=shuffleArray(extraHeroImages);
- console.log("Zusätzliche Startbilder geladen:",extraHeroImages.length);
+   /* Bereits gefundene Bilder sofort verfügbar machen. */
+   if(collected.length>=12){
+    heroImages=[...HERO_FALLBACKS,...collected];
+    heroBag=shuffleArray(heroImages);
+   }
+  }
+ }catch(error){
+  console.warn("Zusätzliche Bilder konnten nicht vollständig geladen werden:",error);
+ }finally{
+  heroImages=[...HERO_FALLBACKS,...collected];
+  heroBag=shuffleArray(heroImages);
+  heroLoading=false;
+  console.log("Verfügbare verschiedene Startbilder:",heroImages.length);
+ }
 }
 
 function getNextHero(){
  const last=sessionStorage.getItem("suedtirol_hero");
 
  if(heroBag.length===0){
-  const pool=extraHeroImages.length?extraHeroImages:HERO_IMAGES;
-  heroBag=shuffleArray(pool);
-  if(heroBag.length>1&&heroBag[heroBag.length-1]===last){
-   heroBag.unshift(heroBag.pop());
+  heroBag=shuffleArray(heroImages);
+ }
+
+ if(heroBag.length>1&&heroBag[heroBag.length-1]===last){
+  const otherIndex=heroBag.findIndex(url=>url!==last);
+  if(otherIndex>=0){
+   [heroBag[otherIndex],heroBag[heroBag.length-1]]=
+   [heroBag[heroBag.length-1],heroBag[otherIndex]];
   }
  }
 
@@ -287,6 +323,7 @@ function chooseHero(){
  image.onload=()=>{
   const hero=document.getElementById("heroImage");
   hero.style.opacity="0";
+
   setTimeout(()=>{
    hero.style.backgroundImage=`url("${next}")`;
    hero.style.opacity="1";
@@ -296,15 +333,15 @@ function chooseHero(){
  };
 
  image.onerror=()=>{
+  heroImages=heroImages.filter(url=>url!==next);
   heroBag=heroBag.filter(url=>url!==next);
-  extraHeroImages=extraHeroImages.filter(url=>url!==next);
-  if(heroBag.length>0||extraHeroImages.length>0||HERO_IMAGES.length>0){
-   chooseHero();
-  }
+  if(heroImages.length)chooseHero();
  };
 
  image.src=next;
 }
+
+const defaults={theme:"light",font:"normal",compact:false,animations:true,sort:"newest",refresh:"15",hideRead:false,showSuedtirol:true,showItaly:true,showWorld:true,showSport:true,notifications:false};
 
 function applySettings(){
  document.body.classList.remove("dark","small","large","xlarge","no-animations");
@@ -313,6 +350,7 @@ function applySettings(){
  if(theme==="dark")document.body.classList.add("dark");
  if(settings.font!=="normal")document.body.classList.add(settings.font);
  if(!settings.animations)document.body.classList.add("no-animations");
+
  document.querySelectorAll(".card").forEach(card=>card.classList.toggle("compact",!!settings.compact));
 
  const ids={theme:"themeSetting",font:"fontSetting",compact:"compactSetting",animations:"animationSetting",sort:"sortSetting",refresh:"refreshSetting",hideRead:"hideReadSetting",showSuedtirol:"showSuedtirol",showItaly:"showItaly",showWorld:"showWorld",showSport:"showSport",notifications:"notifySetting"};
@@ -352,10 +390,7 @@ function cleanText(value){
 }
 
 function safeUrl(value){
- try{
-  const u=new URL(value,location.href);
-  return ["http:","https:"].includes(u.protocol)?u.href:"";
- }catch{return ""}
+ try{const u=new URL(value,location.href);return ["http:","https:"].includes(u.protocol)?u.href:""}catch{return ""}
 }
 
 function categoryOf(item){
@@ -369,18 +404,9 @@ function categoryOf(item){
  return "welt";
 }
 
-function getDescription(item){
- return cleanText(item.description||item.summary||"Für diesen Bericht liegt derzeit keine ausführlichere Zusammenfassung vor.");
-}
-
-function getDate(item){
- const d=new Date(item.date||"");
- return isNaN(d.getTime())?"":d.toLocaleString("de-DE",{dateStyle:"medium",timeStyle:"short"});
-}
-
-function escapeHTML(str){
- return String(str||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-}
+function getDescription(item){return cleanText(item.description||item.summary||"Für diesen Bericht liegt derzeit keine ausführlichere Zusammenfassung vor.")}
+function getDate(item){const d=new Date(item.date||"");return isNaN(d.getTime())?"":d.toLocaleString("de-DE",{dateStyle:"medium",timeStyle:"short"})}
+function escapeHTML(str){return String(str||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
 function imageMarkup(item){
  const image=safeUrl(item.image||"");
@@ -390,12 +416,13 @@ function imageMarkup(item){
 
 function createCard(item){
  const id=encodeURIComponent(getId(item)),saved=isSaved(item);
+ const description=getDescription(item);
  return `<article class="card">
  <div class="card-image">${imageMarkup(item)}</div>
  <div class="card-content">
  <div class="meta"><span class="tag">${escapeHTML(item.source||"Nachrichten")}</span><span>${escapeHTML(getDate(item))}</span></div>
  <h3>${escapeHTML(cleanText(item.title||"Nachricht"))}</h3>
- <p>${escapeHTML(getDescription(item).slice(0,420))}${getDescription(item).length>420?"…":""}</p>
+ <p>${escapeHTML(description.slice(0,420))}${description.length>420?"…":""}</p>
  <div class="card-buttons"><button class="read-more" onclick="openArticle('${id}')">Bericht lesen →</button><button class="icon-btn ${saved?"saved":""}" title="Merken" onclick="toggleSaved(decodeURIComponent('${id}'))">${saved?"★":"☆"}</button></div>
  </div></article>`;
 }
@@ -408,7 +435,6 @@ function renderNews(){
  cats.forEach(cat=>{
   document.getElementById("section-"+cat).style.display=visible[cat]?"":"none";
   let items=allNews.filter(item=>categoryOf(item)===cat);
-
   items=items.filter(item=>{
    if(currentView==="saved"&&!isSaved(item))return false;
    if(currentView==="unread"&&isRead(item))return false;
@@ -435,7 +461,7 @@ function videoMarkup(item){
 
  try{
   const u=new URL(raw),host=u.hostname.toLowerCase();
-  if(host==="youtu.be"){embed="https://www.youtube-nocookie.com/embed/"+u.pathname.slice(1)}
+  if(host==="youtu.be")embed="https://www.youtube-nocookie.com/embed/"+u.pathname.slice(1);
   else if(host.includes("youtube.com")){
    const id=u.searchParams.get("v");
    if(id)embed="https://www.youtube-nocookie.com/embed/"+id;
@@ -446,20 +472,18 @@ function videoMarkup(item){
   }
  }catch{}
 
- if(embed)return `<div class="video-wrap"><h3>▶ Video zum Bericht</h3><iframe class="video-frame" src="${escapeHTML(embed)}" title="Nachrichtenvideo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe><div class="video-note">Video von der jeweiligen Videoplattform.</div></div>`;
+ if(embed)return `<div class="video-wrap"><h3>▶ Video zum Bericht</h3><iframe class="video-frame" src="${escapeHTML(embed)}" title="Nachrichtenvideo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div>`;
 
  const type=String(item.videoType||"").toLowerCase();
  if(type.startsWith("video/")||/\.(mp4|webm|ogg)(\?|$)/i.test(raw)){
   return `<div class="video-wrap"><h3>▶ Video zum Bericht</h3><video class="video-frame" controls playsinline preload="metadata"><source src="${escapeHTML(raw)}" ${type.startsWith("video/")?`type="${escapeHTML(type)}"`:""}>Dein Browser kann dieses Video nicht abspielen.</video></div>`;
  }
-
- return `<div class="video-wrap"><h3>▶ Video zum Bericht</h3><a href="${escapeHTML(raw)}" target="_blank" rel="noopener noreferrer">Video auf der Originalseite ansehen ↗</a><div class="video-note">Das Video wird auf der Website des Anbieters geöffnet.</div></div>`;
+ return `<div class="video-wrap"><h3>▶ Video zum Bericht</h3><a href="${escapeHTML(raw)}" target="_blank" rel="noopener noreferrer">Video auf der Originalseite ansehen ↗</a></div>`;
 }
 
 function openArticle(encodedId){
  const id=decodeURIComponent(encodedId),item=allNews.find(x=>getId(x)===id);
  if(!item)return;
-
  markRead(item);
  document.getElementById("homeView").style.display="none";
  document.getElementById("detail").style.display="block";
@@ -472,11 +496,8 @@ function openArticle(encodedId){
  if(src)image.src=src;
 
  document.getElementById("videoArea").innerHTML=videoMarkup(item);
-
  const link=document.getElementById("detailLink"),url=safeUrl(item.link);
- link.href=url||"#";
- link.style.display=url?"inline-block":"none";
-
+ link.href=url||"#";link.style.display=url?"inline-block":"none";
  window.scrollTo({top:0,behavior:"smooth"});
 }
 
@@ -484,21 +505,15 @@ function showHome(){
  document.getElementById("detail").style.display="none";
  document.getElementById("homeView").style.display="block";
  document.getElementById("newsSections").style.display="";
- currentView="all";
- updateViewButtons();
- renderNews();
+ currentView="all";updateViewButtons();renderNews();
  window.scrollTo({top:0,behavior:"smooth"});
 }
 
 function updateViewButtons(){
  ["all","saved","unread"].forEach(v=>document.getElementById(v+"Button").classList.toggle("active",currentView===v));
 }
-
 function setView(view){
- currentView=view;
- updateViewButtons();
- renderNews();
- closeSettings();
+ currentView=view;updateViewButtons();renderNews();closeSettings();
  window.scrollTo({top:420,behavior:"smooth"});
 }
 
@@ -509,61 +524,35 @@ function showMissed(){
  document.getElementById("detail").style.display="none";
  document.getElementById("newsSections").style.display="none";
  document.getElementById("missedPanel")?.remove();
-
  const panel=document.createElement("section");
- panel.id="missedPanel";
- panel.className="section";
+ panel.id="missedPanel";panel.className="section";
  panel.innerHTML=`<div class="section-head"><h2>📰 Was du verpasst hast</h2><button class="pill" onclick="document.getElementById('missedPanel').remove();renderNews()">Zurück</button></div><div class="news-grid">${items.length?items.map(createCard).join(""):'<div class="empty">Keine neuen ungelesenen Nachrichten.</div>'}</div>`;
-
  document.getElementById("newsSections").before(panel);
  panel.scrollIntoView({behavior:"smooth"});
 }
 
 function showDailyOverview(){
- closeSettings();
- document.getElementById("dailyPanel")?.remove();
+ closeSettings();document.getElementById("dailyPanel")?.remove();
  const items=allNews.filter(x=>(Date.parse(x.date)||0)>Date.now()-86400000).slice(0,10);
-
- const panel=document.createElement("section");
- panel.id="dailyPanel";
- panel.className="section";
+ const panel=document.createElement("section");panel.id="dailyPanel";panel.className="section";
  panel.innerHTML=`<div class="section-head"><h2>☀️ Dein Tagesüberblick</h2><button class="pill" onclick="document.getElementById('dailyPanel').remove()">Schließen</button></div><div class="empty" style="text-align:left"><p>Die neuesten Meldungen der letzten 24 Stunden:</p>${items.length?'<ol>'+items.map(x=>'<li style="margin:10px 0"><b>'+escapeHTML(cleanText(x.title))+'</b><br><span>'+escapeHTML(x.source||"")+'</span></li>').join("")+'</ol>':'Heute sind noch keine neuen Meldungen eingetroffen.'}</div>`;
-
  document.getElementById("newsSections").before(panel);
  panel.scrollIntoView({behavior:"smooth"});
 }
 
 function clearRead(){setStore("suedtirol_read",[]);renderNews();toast("Lesestatus zurückgesetzt")}
 function clearSearch(){document.getElementById("searchInput").value="";renderNews();toast("Suchfeld geleert")}
-
 function resetSettings(){
- settings={...defaults};
- localStorage.setItem("suedtirol_settings",JSON.stringify(settings));
- applySettings();
- restartRefresh();
- renderNews();
- toast("Einstellungen zurückgesetzt");
+ settings={...defaults};localStorage.setItem("suedtirol_settings",JSON.stringify(settings));
+ applySettings();restartRefresh();renderNews();toast("Einstellungen zurückgesetzt");
 }
-
 function sendFeedback(){location.href="mailto:feedback@suedtirol-plus.example?subject=Feedback%20S%C3%9CDTIROL%2B"}
 
 async function toggleNotifications(enabled){
- if(!enabled){
-  saveSetting("notifications",false);
-  toast("Benachrichtigungen ausgeschaltet");
-  return;
- }
-
- if(!("Notification"in window)){
-  document.getElementById("notifySetting").checked=false;
-  toast("Browser unterstützt keine Benachrichtigungen");
-  return;
- }
-
- const permission=await Notification.requestPermission();
- const allowed=permission==="granted";
- saveSetting("notifications",allowed);
- document.getElementById("notifySetting").checked=allowed;
+ if(!enabled){saveSetting("notifications",false);toast("Benachrichtigungen ausgeschaltet");return}
+ if(!("Notification"in window)){document.getElementById("notifySetting").checked=false;toast("Browser unterstützt keine Benachrichtigungen");return}
+ const permission=await Notification.requestPermission(),allowed=permission==="granted";
+ saveSetting("notifications",allowed);document.getElementById("notifySetting").checked=allowed;
  toast(allowed?"Benachrichtigungen eingeschaltet":"Keine Berechtigung erteilt");
 }
 
@@ -575,17 +564,11 @@ function restartRefresh(){
 
 async function loadNews(force=false){
  const button=document.getElementById("refreshButton");
-
- if(force){
-  button.textContent="Lädt …";
-  button.disabled=true;
-  chooseHero();
- }
+ if(force){button.textContent="Lädt …";button.disabled=true;chooseHero()}
 
  try{
   const response=await fetch(API_URL+(force?"?refresh=1":""),{cache:"no-store"});
   if(!response.ok)throw new Error("HTTP "+response.status);
-
   const data=await response.json();
   const items=Array.isArray(data)?data:(data.items||[]);
   const oldIds=new Set(allNews.map(getId));
@@ -598,38 +581,28 @@ async function loadNews(force=false){
 
   renderNews();
   document.getElementById("lastUpdated").textContent="Zuletzt aktualisiert: "+new Date(data.updated||Date.now()).toLocaleString("de-DE");
-
   if(force)toast("Nachrichten aktualisiert");
-
  }catch(error){
   console.error(error);
-  if(!allNews.length){
-   document.getElementById("newsSections").innerHTML='<div class="empty">Nachrichten konnten gerade nicht geladen werden. Bitte versuche es später erneut.</div>';
-  }
+  if(!allNews.length)document.getElementById("newsSections").innerHTML='<div class="empty">Nachrichten konnten gerade nicht geladen werden. Bitte versuche es später erneut.</div>';
   document.getElementById("lastUpdated").textContent="Aktualisierung derzeit nicht möglich.";
  }finally{
-  if(force){
-   button.textContent="↻ Aktualisieren";
-   button.disabled=false;
-  }
+  if(force){button.textContent="↻ Aktualisieren";button.disabled=false}
  }
 }
 
-matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>{
- if(settings.theme==="auto")applySettings();
-});
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>{if(settings.theme==="auto")applySettings()});
 
-/* Die Seite und Nachrichten starten sofort. */
 applySettings();
 restartRefresh();
 chooseHero();
 loadNews();
 
-/* Weitere Bilder erst nach dem Seitenaufbau im Hintergrund suchen. */
-if("requestIdleCallback" in window){
- requestIdleCallback(()=>loadExtraHeroImages(),{timeout:3000});
+/* Die große Bildersammlung wird erst nach dem Start der Website geladen. */
+if("requestIdleCallback"in window){
+ requestIdleCallback(()=>loadExtraHeroImages(),{timeout:2500});
 }else{
- setTimeout(()=>loadExtraHeroImages(),2000);
+ setTimeout(()=>loadExtraHeroImages(),1500);
 }
 
 localStorage.setItem("suedtirol_last_visit",String(Date.now()));
