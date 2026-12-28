@@ -4,725 +4,243 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#14243a">
-<title>SÜDTIROL+ | Dein Nachrichtenportal</title>
-
+<meta name="theme-color" content="#101e30">
+<title>SÜDTIROL+ | Nachrichten</title>
 <style>
 :root {
-  --navy:#15283e;
-  --navy2:#203d59;
-  --gold:#d8ad62;
-  --bg:#f4f6f8;
+  --dark:#101e30;
+  --blue:#244b70;
+  --gold:#e4b85e;
+  --bg:#f3f5f8;
   --white:#fff;
-  --text:#1b2938;
-  --muted:#758293;
-  --line:#e7ebef;
+  --text:#19283a;
+  --muted:#788596;
 }
-* { box-sizing:border-box; }
-body {
-  margin:0;
-  background:var(--bg);
-  color:var(--text);
-  font-family:Arial,Helvetica,sans-serif;
-}
-button { font:inherit; cursor:pointer; }
-a { color:inherit; }
-.top {
-  background:var(--navy);
-  color:white;
-  padding:0 22px;
-}
-.top-inner {
-  max-width:1200px;
-  min-height:76px;
-  margin:auto;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:20px;
-}
-.logo {
-  font-size:27px;
-  font-weight:900;
-  letter-spacing:2px;
-}
-.logo span { color:var(--gold); }
-.logo small {
-  display:block;
-  color:#b9c7d5;
-  font-size:9px;
-  letter-spacing:2px;
-  font-weight:500;
-  margin-top:2px;
-}
-.nav {
-  display:flex;
-  gap:8px;
-  align-items:center;
-}
-.nav button {
-  background:transparent;
-  border:0;
-  color:#d5dfE8;
-  padding:11px 15px;
-  border-radius:8px;
-  font-size:13px;
-  font-weight:700;
-}
-.nav button:hover,
-.nav button.active {
-  background:#ffffff18;
-  color:white;
-}
-.nav .nav-home { color:var(--gold); }
-
-.container {
-  max-width:1200px;
-  margin:auto;
-  padding:0 22px;
-}
-.view { display:none; }
-.view.active { display:block; }
-
-/* STARTSEITE */
-.home-hero {
-  background:linear-gradient(120deg,#172b43,#315777);
-  color:white;
-  padding:55px 0 78px;
-}
-.hero-content { max-width:1200px; margin:auto; padding:0 22px; }
-.eyebrow {
-  color:var(--gold);
-  font-size:11px;
-  letter-spacing:2.5px;
-  font-weight:800;
-  text-transform:uppercase;
-}
-.home-hero h1 {
-  font-size:43px;
-  line-height:1.12;
-  max-width:650px;
-  margin:13px 0;
-}
-.home-hero p {
-  color:#d1dce6;
-  max-width:570px;
-  line-height:1.7;
-  font-size:15px;
-}
-.hero-actions {
-  display:flex;
-  gap:12px;
-  margin-top:25px;
-  flex-wrap:wrap;
-}
-.primary-btn,.secondary-btn {
-  border:0;
-  padding:13px 19px;
-  border-radius:9px;
-  font-weight:800;
-  font-size:13px;
-}
-.primary-btn {
-  background:var(--gold);
-  color:#182b40;
-}
-.secondary-btn {
-  color:white;
-  background:#ffffff18;
-  border:1px solid #ffffff35;
-}
-.home-main { margin-top:-28px; padding-bottom:45px; }
-.welcome-strip {
-  background:white;
-  border:1px solid var(--line);
-  border-radius:14px;
-  padding:17px 20px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:15px;
-  box-shadow:0 8px 25px #1423370b;
-  margin-bottom:35px;
-}
-.welcome-strip strong { font-size:14px; }
-.welcome-strip span { color:var(--muted); font-size:12px; }
-.section-title {
-  display:flex;
-  justify-content:space-between;
-  align-items:end;
-  gap:15px;
-  margin:30px 0 18px;
-}
-.section-title h2 {
-  font-size:23px;
-  margin:0;
-}
-.section-title p {
-  color:var(--muted);
-  font-size:12px;
-  margin:5px 0 0;
-}
-.text-button {
-  background:none;
-  border:0;
-  color:#315d83;
-  font-size:12px;
-  font-weight:800;
-}
-.home-grid {
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:18px;
-}
-
-/* NACHRICHTENKARTEN */
-.card {
-  background:white;
-  border:1px solid var(--line);
-  border-radius:14px;
-  overflow:hidden;
-  cursor:pointer;
-  transition:transform .2s,box-shadow .2s;
-  min-width:0;
-}
-.card:hover {
-  transform:translateY(-3px);
-  box-shadow:0 12px 28px #14233712;
-}
-.card-image {
-  width:100%;
-  height:185px;
-  object-fit:cover;
-  display:block;
-  background:#e8edf1;
-}
-.card-content { padding:18px; }
-.category {
-  font-size:10px;
-  font-weight:900;
-  text-transform:uppercase;
-  letter-spacing:1.2px;
-  color:#a17a36;
-}
-.card h3 {
-  font-size:18px;
-  line-height:1.35;
-  margin:9px 0 8px;
-}
-.card-subtitle {
-  font-size:12px;
-  font-weight:700;
-  color:#526579;
-  margin-bottom:7px;
-}
-.card-summary {
-  font-size:13px;
-  color:#6d7988;
-  line-height:1.65;
-  margin:0;
-}
-.card-bottom {
-  border-top:1px solid var(--line);
-  padding-top:12px;
-  margin-top:15px;
-  display:flex;
-  justify-content:space-between;
-  gap:10px;
-  color:var(--muted);
-  font-size:11px;
-}
-.read-more { color:#315d83; font-weight:800; }
-
-/* NACHRICHTENÜBERSICHT */
-.page-heading {
-  padding:38px 0 22px;
-}
-.page-heading h1 {
-  font-size:32px;
-  margin:0 0 7px;
-}
-.page-heading p {
-  color:var(--muted);
-  margin:0;
-  font-size:14px;
-}
-.filters {
-  display:flex;
-  flex-wrap:wrap;
-  gap:8px;
-  margin:10px 0 24px;
-}
-.filter {
-  background:white;
-  border:1px solid var(--line);
-  border-radius:20px;
-  padding:9px 16px;
-  color:#566477;
-  font-size:12px;
-  font-weight:800;
-}
-.filter.active {
-  background:var(--navy);
-  color:white;
-  border-color:var(--navy);
-}
-.news-grid {
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:18px;
-  padding-bottom:45px;
-}
-
-/* EINZELBERICHT */
-.detail-wrap {
-  max-width:850px;
-  margin:auto;
-  padding:35px 0 65px;
-}
-.back {
-  border:0;
-  background:transparent;
-  color:#315d83;
-  font-weight:800;
-  padding:10px 0;
-  margin-bottom:20px;
-}
-.detail {
-  background:white;
-  border:1px solid var(--line);
-  border-radius:17px;
-  overflow:hidden;
-}
-.detail-image {
-  width:100%;
-  max-height:430px;
-  object-fit:cover;
-  display:block;
-  background:#e8edf1;
-}
-.detail-body { padding:32px; }
-.detail-category {
-  color:#a17a36;
-  text-transform:uppercase;
-  font-size:11px;
-  font-weight:900;
-  letter-spacing:1.5px;
-}
-.detail h1 {
-  font-size:34px;
-  line-height:1.2;
-  margin:12px 0;
-}
-.detail-subtitle {
-  color:#53687d;
-  font-size:17px;
-  font-weight:700;
-  line-height:1.5;
-  margin:12px 0 22px;
-}
-.detail-date {
-  color:var(--muted);
-  font-size:12px;
-  padding-bottom:18px;
-  border-bottom:1px solid var(--line);
-}
-.detail-text {
-  font-size:16px;
-  line-height:1.9;
-  color:#485768;
-  white-space:pre-line;
-  margin-top:24px;
-}
-.source-box {
-  margin-top:28px;
-  padding:19px;
-  background:#f3f6f9;
-  border-radius:12px;
-}
-.source-box p {
-  color:var(--muted);
-  font-size:12px;
-  margin:0 0 10px;
-}
-.source-link {
-  display:inline-block;
-  background:var(--navy);
-  color:white;
-  padding:12px 17px;
-  border-radius:8px;
-  text-decoration:none;
-  font-size:12px;
-  font-weight:800;
-}
-.status {
-  color:var(--muted);
-  font-size:11px;
-  margin:14px 0;
-}
-.empty {
-  background:white;
-  padding:25px;
-  border-radius:12px;
-  color:var(--muted);
-  grid-column:1/-1;
-}
-footer {
-  text-align:center;
-  padding:30px 15px;
-  border-top:1px solid var(--line);
-  color:#8994a1;
-  font-size:11px;
-  line-height:1.8;
-}
-@media(max-width:850px) {
-  .home-grid,.news-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .home-hero h1 { font-size:36px; }
-}
-@media(max-width:600px) {
-  .top-inner { min-height:68px; flex-wrap:wrap; padding:12px 0; }
-  .logo { font-size:24px; }
-  .nav { width:100%; justify-content:space-between; }
-  .nav button { padding:9px 11px; }
-  .container { padding:0 14px; }
-  .hero-content { padding:0 17px; }
-  .home-hero { padding:40px 0 65px; }
-  .home-hero h1 { font-size:31px; }
-  .home-hero p { font-size:13px; }
-  .welcome-strip { align-items:flex-start; flex-direction:column; }
-  .home-grid,.news-grid { grid-template-columns:1fr; gap:14px; }
-  .card-image { height:195px; }
-  .page-heading h1 { font-size:27px; }
-  .detail-body { padding:21px; }
-  .detail h1 { font-size:27px; }
-  .detail-subtitle { font-size:15px; }
-  .detail-text { font-size:15px; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+button{font:inherit;cursor:pointer}
+.header{background:var(--dark);color:white}
+.nav{max-width:1200px;margin:auto;padding:20px 24px;display:flex;align-items:center;justify-content:space-between;gap:15px}
+.logo{font-size:27px;font-weight:900;letter-spacing:2px}
+.logo span{color:var(--gold)}
+.navlinks{display:flex;gap:8px}
+.navlinks button{background:transparent;color:#d4deea;border:0;padding:11px 15px;border-radius:8px;font-weight:bold}
+.navlinks button.active,.navlinks button:hover{background:#ffffff18;color:white}
+.hero{background:linear-gradient(120deg,#101e30,#315a7e);color:white;padding:55px 24px 75px}
+.hero-inner{max-width:1150px;margin:auto}
+.eyebrow{font-size:11px;color:var(--gold);font-weight:bold;letter-spacing:2px;text-transform:uppercase}
+.hero h1{font-size:46px;line-height:1.1;margin:13px 0;max-width:650px}
+.hero p{color:#d1dce7;line-height:1.7;max-width:550px}
+.hero button{background:var(--gold);color:#15283d;border:0;border-radius:8px;padding:13px 19px;font-weight:bold;margin-top:12px}
+main{max-width:1150px;margin:auto;padding:0 22px 50px}
+.content{margin-top:-25px}
+.info{background:white;border:1px solid #e6eaf0;border-radius:12px;padding:17px 20px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;box-shadow:0 5px 20px #1423370b;margin-bottom:32px}
+.info strong{font-size:14px}
+.info span{font-size:12px;color:var(--muted)}
+.section-head{display:flex;justify-content:space-between;align-items:end;margin:30px 0 17px}
+.section-head h2{font-size:24px;margin:0}
+.section-head p{font-size:12px;color:var(--muted);margin:5px 0 0}
+.section-head button{border:0;background:none;color:var(--blue);font-weight:bold}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:19px}
+.card{background:white;border:1px solid #e5e9ef;border-radius:14px;overflow:hidden;cursor:pointer;transition:.2s;min-width:0}
+.card:hover{transform:translateY(-3px);box-shadow:0 12px 25px #15283d12}
+.card img{width:100%;height:185px;object-fit:cover;display:block;background:#e6ebf0}
+.card-body{padding:17px}
+.category{font-size:10px;font-weight:900;letter-spacing:1.3px;text-transform:uppercase;color:#a27a36}
+.card h3{font-size:18px;line-height:1.35;margin:9px 0 7px}
+.subtitle{font-size:12px;font-weight:bold;color:#50657b;margin-bottom:7px}
+.summary{font-size:13px;line-height:1.6;color:#6b7888;margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-height:42px}
+.card-bottom{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #edf0f3;padding-top:12px;margin-top:14px;color:var(--muted);font-size:11px}
+.more{color:#315d83;font-weight:bold}
+.view{display:none}
+.view.active{display:block}
+.page-title{padding:35px 0 20px}
+.page-title h1{font-size:32px;margin:0 0 7px}
+.page-title p{color:var(--muted);margin:0;font-size:14px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 23px}
+.filter{border:1px solid #e3e8ee;background:white;color:#536274;padding:9px 16px;border-radius:22px;font-size:12px;font-weight:bold}
+.filter.active{background:var(--dark);color:white;border-color:var(--dark)}
+.detail-wrap{max-width:850px;margin:auto;padding:30px 0 60px}
+.back{border:0;background:none;color:#315d83;font-weight:bold;padding:10px 0;margin-bottom:15px}
+.detail{background:white;border:1px solid #e5e9ef;border-radius:16px;overflow:hidden}
+.detail img{width:100%;max-height:430px;object-fit:cover;display:block}
+.detail-body{padding:30px}
+.detail h1{font-size:34px;line-height:1.2;margin:12px 0}
+.detail-sub{font-size:17px;font-weight:bold;color:#53687d;line-height:1.5;margin:15px 0}
+.date{font-size:12px;color:var(--muted);border-bottom:1px solid #e9edf1;padding-bottom:17px}
+.detail-text{font-size:16px;line-height:1.85;color:#4b5a6b;white-space:pre-line;margin-top:23px}
+.source{margin-top:27px;background:#f2f5f8;padding:18px;border-radius:11px}
+.source p{font-size:12px;color:var(--muted)}
+.source a{display:inline-block;background:var(--dark);color:white;text-decoration:none;padding:12px 17px;border-radius:8px;font-size:12px;font-weight:bold}
+.empty{grid-column:1/-1;background:white;padding:25px;border-radius:12px;color:var(--muted)}
+.status{font-size:11px;color:var(--muted)}
+footer{text-align:center;padding:30px 15px;border-top:1px solid #e3e8ed;color:#8792a0;font-size:11px;line-height:1.8}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero h1{font-size:38px}}
+@media(max-width:600px){
+ .nav{padding:15px;flex-wrap:wrap}.logo{font-size:24px}.navlinks{width:100%;justify-content:space-between}
+ .hero{padding:40px 18px 65px}.hero h1{font-size:32px}
+ main{padding-left:14px;padding-right:14px}
+ .grid{grid-template-columns:1fr;gap:14px}
+ .card img{height:200px}
+ .detail-body{padding:20px}.detail h1{font-size:27px}
+ .page-title h1{font-size:27px}
 }
 </style>
 </head>
-
 <body>
 
-<header class="top">
-  <div class="top-inner">
-    <div class="logo">SÜDTIROL<span>+</span><small>DEIN NACHRICHTENPORTAL</small></div>
-    <nav class="nav">
-      <button class="nav-home active" data-view="home">Startseite</button>
-      <button data-view="news">Nachrichten</button>
-    </nav>
+<header class="header">
+ <div class="nav">
+  <div class="logo">SÜDTIROL<span>+</span></div>
+  <div class="navlinks">
+   <button class="active" data-view="home">Startseite</button>
+   <button data-view="news">Nachrichten</button>
   </div>
+ </div>
 </header>
 
-<!-- STARTSEITE -->
 <section id="home" class="view active">
-  <div class="home-hero">
-    <div class="hero-content">
-      <div class="eyebrow">Willkommen bei SÜDTIROL+</div>
-      <h1>Die Welt im Blick.<br>Südtirol im Herzen.</h1>
-      <p>Was in Südtirol, Italien und der Welt passiert – die wichtigsten Nachrichten übersichtlich und verständlich zusammengefasst.</p>
-      <div class="hero-actions">
-        <button class="primary-btn" onclick="showView('news')">Nachrichten entdecken →</button>
-        <button class="secondary-btn" onclick="loadNews(true)">↻ Neu laden</button>
-      </div>
-    </div>
+ <div class="hero">
+  <div class="hero-inner">
+   <div class="eyebrow">Dein Nachrichtenportal</div>
+   <h1>Die Welt im Blick.<br>Südtirol im Herzen.</h1>
+   <p>Was heute wichtig ist – Nachrichten aus Südtirol, Italien, der Welt und dem Sport.</p>
+   <button onclick="showView('news')">Alle Nachrichten entdecken →</button>
   </div>
-
-  <main class="container home-main">
-    <div class="welcome-strip">
-      <div>
-        <strong>Dein täglicher Überblick</strong><br>
-        <span>Die neuesten Meldungen an einem Ort.</span>
-      </div>
-      <div class="status" id="homeStatus">Nachrichten werden geladen …</div>
-    </div>
-
-    <div class="section-title">
-      <div>
-        <h2>Die wichtigsten Meldungen</h2>
-        <p>Ausgewählte aktuelle Nachrichten</p>
-      </div>
-      <button class="text-button" onclick="showView('news')">Alle Nachrichten →</button>
-    </div>
-
-    <div id="homeGrid" class="home-grid">
-      <div class="empty">Nachrichten werden geladen …</div>
-    </div>
-
-    <div class="section-title">
-      <div>
-        <h2>Entdecke die Themen</h2>
-        <p>Deine Nachrichten nach Bereichen</p>
-      </div>
-    </div>
-    <div class="home-grid">
-      <article class="card" onclick="openCategory('Südtirol')">
-        <div class="card-content">
-          <div class="category">REGIONAL</div>
-          <h3>Südtirol</h3>
-          <p class="card-summary">Was in unserem Land passiert.</p>
-          <div class="card-bottom"><span>Regionale Nachrichten</span><span class="read-more">Entdecken →</span></div>
-        </div>
-      </article>
-      <article class="card" onclick="openCategory('Italien')">
-        <div class="card-content">
-          <div class="category">NATIONAL</div>
-          <h3>Italien</h3>
-          <p class="card-summary">Die wichtigsten Entwicklungen aus Italien.</p>
-          <div class="card-bottom"><span>Nachrichten aus Italien</span><span class="read-more">Entdecken →</span></div>
-        </div>
-      </article>
-      <article class="card" onclick="openCategory('Sport')">
-        <div class="card-content">
-          <div class="category">SPORT</div>
-          <h3>Sport</h3>
-          <p class="card-summary">Aktuelle Ergebnisse und Sportmeldungen.</p>
-          <div class="card-bottom"><span>Sportnachrichten</span><span class="read-more">Entdecken →</span></div>
-        </div>
-      </article>
-    </div>
-  </main>
+ </div>
+ <main class="content">
+  <div class="info">
+   <div><strong>Dein täglicher Überblick</strong><br><span>Die neuesten Meldungen an einem Ort.</span></div>
+   <div class="status" id="homeStatus">Nachrichten werden geladen …</div>
+  </div>
+  <div class="section-head">
+   <div><h2>Aktuelle Meldungen</h2><p>Das passiert gerade</p></div>
+   <button onclick="showView('news')">Alle anzeigen →</button>
+  </div>
+  <div id="homeGrid" class="grid"><div class="empty">Nachrichten werden geladen …</div></div>
+  <div class="section-head"><div><h2>Nach Themen entdecken</h2><p>Wähle deinen Nachrichtenbereich</p></div></div>
+  <div class="grid">
+   <article class="card" onclick="openCategory('Südtirol')"><div class="card-body"><div class="category">REGIONAL</div><h3>Südtirol</h3><p class="summary">Aktuelles aus unserem Land.</p><div class="card-bottom"><span>Nachrichten</span><span class="more">Entdecken →</span></div></div></article>
+   <article class="card" onclick="openCategory('Italien')"><div class="card-body"><div class="category">NATIONAL</div><h3>Italien</h3><p class="summary">Was in Italien passiert.</p><div class="card-bottom"><span>Nachrichten</span><span class="more">Entdecken →</span></div></div></article>
+   <article class="card" onclick="openCategory('Sport')"><div class="card-body"><div class="category">SPORT</div><h3>Sport</h3><p class="summary">Die wichtigsten Sportmeldungen.</p><div class="card-bottom"><span>Nachrichten</span><span class="more">Entdecken →</span></div></div></article>
+  </div>
+ </main>
 </section>
 
-<!-- NACHRICHTEN -->
 <section id="news" class="view">
-  <main class="container">
-    <div class="page-heading">
-      <div class="eyebrow">SÜDTIROL+</div>
-      <h1>Alle Nachrichten</h1>
-      <p>Die neuesten Meldungen aus verschiedenen Bereichen.</p>
-      <div class="status" id="newsStatus">Wird geladen …</div>
-    </div>
-
-    <div class="filters">
-      <button class="filter active" data-cat="Alle">Alle</button>
-      <button class="filter" data-cat="Südtirol">Südtirol</button>
-      <button class="filter" data-cat="Italien">Italien</button>
-      <button class="filter" data-cat="Welt">Welt</button>
-      <button class="filter" data-cat="Sport">Sport</button>
-    </div>
-
-    <div id="newsGrid" class="news-grid">
-      <div class="empty">Nachrichten werden geladen …</div>
-    </div>
-  </main>
+ <main>
+  <div class="page-title"><div class="eyebrow">SÜDTIROL+</div><h1>Alle Nachrichten</h1><p>Übersichtlich und aktuell.</p><div class="status" id="newsStatus"></div></div>
+  <div class="filters">
+   <button class="filter active" data-cat="Alle">Alle</button>
+   <button class="filter" data-cat="Südtirol">Südtirol</button>
+   <button class="filter" data-cat="Italien">Italien</button>
+   <button class="filter" data-cat="Welt">Welt</button>
+   <button class="filter" data-cat="Sport">Sport</button>
+  </div>
+  <div id="newsGrid" class="grid"><div class="empty">Nachrichten werden geladen …</div></div>
+ </main>
 </section>
 
-<!-- EINZELNACHRICHT -->
 <section id="article" class="view">
-  <main class="container">
-    <div class="detail-wrap">
-      <button class="back" onclick="goBack()">← Zurück</button>
-      <div id="articleContent"></div>
-    </div>
-  </main>
+ <main><div class="detail-wrap">
+  <button class="back" onclick="goBack()">← Zurück</button>
+  <div id="articleContent"></div>
+ </div></main>
 </section>
 
-<footer>
-  <strong>SÜDTIROL+</strong> · Dein Nachrichtenportal<br>
-  Zusammenfassungen aus öffentlich zugänglichen Nachrichtenquellen.
-  <br>Für ausführliche Originalberichte findest du den Link direkt beim jeweiligen Artikel.
-</footer>
+<footer>SÜDTIROL+ · Dein Nachrichtenportal<br>Nachrichtenzusammenfassungen mit Verlinkung zur Originalquelle.</footer>
 
 <script>
-let allNews = [];
-let currentCategory = "Alle";
-let previousView = "home";
-let currentArticle = null;
-let loading = false;
+let allNews=[];
+let currentCategory="Alle";
+let previousView="home";
+let loading=false;
 
-const $ = selector => document.querySelector(selector);
-
-function esc(value = "") {
-  return String(value).replace(/[&<>"']/g, c => ({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  }[c]));
+function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function safeUrl(s){try{let u=new URL(s);return ["https:","http:"].includes(u.protocol)?u.href:"";}catch{return "";}}
+function shortText(s,max=110){
+ s=String(s||"").replace(/\s+/g," ").trim();
+ if(s.length<=max)return s;
+ let cut=s.slice(0,max);
+ let space=cut.lastIndexOf(" ");
+ return cut.slice(0,space>50?space:max).replace(/[.,;:!?-]*$/,"")+" …";
 }
-
-function safeUrl(value) {
-  try {
-    const url = new URL(value);
-    return ["https:","http:"].includes(url.protocol) ? url.href : "";
-  } catch {
-    return "";
-  }
+function subtitle(item){
+ let s=String(item.summary||"").split(/[.!?]/)[0].trim();
+ return s.length>15?shortText(s,75):"Das Wichtigste zur Meldung";
 }
-
-function shortText(text, max = 145) {
-  const cleanText = String(text || "").replace(/\s+/g," ").trim();
-  if (cleanText.length <= max) return cleanText;
-  const cut = cleanText.slice(0,max);
-  const lastSpace = cut.lastIndexOf(" ");
-  return cut.slice(0,lastSpace > 70 ? lastSpace : max).replace(/[.,;:!?-]*$/,"") + " …";
+function showView(name){
+ document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+ document.getElementById(name).classList.add("active");
+ document.querySelectorAll(".navlinks button").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
+ window.scrollTo({top:0,behavior:"smooth"});
 }
-
-function subtitleFor(item) {
-  const sentence = String(item.summary || "")
-    .split(/[.!?]/)[0]
-    .trim();
-  if (!sentence || sentence.length < 20) return "Das Wichtigste zur Meldung";
-  return shortText(sentence,95);
+function cardHTML(item){
+ let index=allNews.indexOf(item);
+ let image=safeUrl(item.image);
+ return `<article class="card" tabindex="0" role="button" onclick="openArticle(${index})" onkeydown="if(event.key==='Enter'){openArticle(${index})}">
+ ${image?`<img src="${esc(image)}" alt="" loading="lazy" onerror="this.style.display='none'">`:""}
+ <div class="card-body">
+  <div class="category">${esc(item.category)} · ${esc(item.source)}</div>
+  <h3>${esc(item.title)}</h3>
+  <div class="subtitle">${esc(subtitle(item))}</div>
+  <p class="summary">${esc(shortText(item.summary,110))}</p>
+  <div class="card-bottom"><span>${esc(item.date||"")}</span><span class="more">Weiterlesen →</span></div>
+ </div></article>`;
 }
-
-function showView(name) {
-  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-  $("#" + name).classList.add("active");
-
-  document.querySelectorAll(".nav button").forEach(b => {
-    b.classList.toggle("active", b.dataset.view === name);
-  });
-
-  window.scrollTo({top:0,behavior:"smooth"});
+function render(){
+ let home=allNews.slice(0,6);
+ document.getElementById("homeGrid").innerHTML=home.length?home.map(cardHTML).join(""):'<div class="empty">Keine Nachrichten verfügbar.</div>';
+ let items=currentCategory==="Alle"?allNews:allNews.filter(x=>x.category===currentCategory);
+ document.getElementById("newsGrid").innerHTML=items.length?items.map(cardHTML).join(""):'<div class="empty">Keine Meldungen in dieser Kategorie.</div>';
 }
-
-function cardHTML(item,index) {
-  const image = safeUrl(item.image);
-  const summary = shortText(item.summary || "Weitere Informationen zum Thema im ausführlichen Bericht.",145);
-
-  return `
-    <article class="card" tabindex="0" role="button"
-      onclick="openArticle(${index})"
-      onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openArticle(${index})}">
-      ${image ? `<img class="card-image" src="${esc(image)}" alt="" loading="lazy" onerror="this.style.display='none'">` : ""}
-      <div class="card-content">
-        <div class="category">${esc(item.category)} · ${esc(item.source)}</div>
-        <h3>${esc(item.title)}</h3>
-        <div class="card-subtitle">${esc(subtitleFor(item))}</div>
-        <p class="card-summary">${esc(summary)}</p>
-        <div class="card-bottom">
-          <span>${esc(item.date || "")}</span>
-          <span class="read-more">Weiterlesen →</span>
-        </div>
-      </div>
-    </article>
-  `;
+function openCategory(cat){
+ currentCategory=cat;
+ document.querySelectorAll(".filter").forEach(b=>b.classList.toggle("active",b.dataset.cat===cat));
+ render();showView("news");
 }
-
-function renderHome() {
-  const items = allNews.slice(0,6);
-  $("#homeGrid").innerHTML = items.length
-    ? items.map((item) => cardHTML(item,allNews.indexOf(item))).join("")
-    : '<div class="empty">Momentan sind keine Nachrichten verfügbar.</div>';
+function openArticle(index){
+ let item=allNews[index];if(!item)return;
+ previousView=document.querySelector(".view.active").id;
+ let image=safeUrl(item.image),link=safeUrl(item.link);
+ document.getElementById("articleContent").innerHTML=`
+ <article class="detail">
+ ${image?`<img src="${esc(image)}" alt="" onerror="this.style.display='none'">`:""}
+ <div class="detail-body">
+ <div class="category">${esc(item.category)} · ${esc(item.source)}</div>
+ <h1>${esc(item.title)}</h1>
+ <div class="detail-sub">${esc(subtitle(item))}</div>
+ <div class="date">${esc(item.date||"")}</div>
+ <div class="detail-text">${esc(item.summary||"Für diese Meldung liegt momentan keine ausführlichere Beschreibung vor.")}</div>
+ ${link?`<div class="source"><p>Den vollständigen Originalbericht findest du hier:</p><a href="${esc(link)}" target="_blank" rel="noopener noreferrer">Originalbericht öffnen ↗</a></div>`:""}
+ </div></article>`;
+ showView("article");
 }
-
-function renderNews() {
-  const items = currentCategory === "Alle"
-    ? allNews
-    : allNews.filter(item => item.category === currentCategory);
-
-  $("#newsGrid").innerHTML = items.length
-    ? items.map(item => cardHTML(item,allNews.indexOf(item))).join("")
-    : '<div class="empty">Für diese Kategorie gibt es gerade keine Meldungen.</div>';
+function goBack(){showView(previousView==="article"?"news":previousView);}
+async function loadNews(force=false){
+ if(loading)return;loading=true;
+ try{
+  let r=await fetch("/api/news"+(force?"?refresh=1":""),{cache:"no-store"});
+  if(!r.ok)throw Error("HTTP "+r.status);
+  let data=await r.json();
+  allNews=Array.isArray(data.items)?data.items:[];
+  let status="Aktualisiert: "+new Date(data.updated||Date.now()).toLocaleString("de-DE");
+  document.getElementById("homeStatus").textContent=status;
+  document.getElementById("newsStatus").textContent=status+" · "+allNews.length+" Meldungen";
+  render();
+ }catch(e){
+  document.getElementById("homeStatus").textContent="Nachrichten gerade nicht erreichbar.";
+  document.getElementById("newsStatus").textContent="Nachrichten gerade nicht erreichbar.";
+ }finally{loading=false;}
 }
-
-function openCategory(category) {
-  currentCategory = category;
-  document.querySelectorAll(".filter").forEach(button => {
-    button.classList.toggle("active",button.dataset.cat === category);
-  });
-  renderNews();
-  showView("news");
-}
-
-function openArticle(index) {
-  const item = allNews[index];
-  if (!item) return;
-
-  previousView = $(".view.active")?.id || "home";
-  currentArticle = item;
-
-  const image = safeUrl(item.image);
-  const link = safeUrl(item.link);
-  const fullText = String(item.summary || "Für diese Meldung ist keine ausführlichere Beschreibung verfügbar.")
-    .slice(0,2600);
-
-  $("#articleContent").innerHTML = `
-    <article class="detail">
-      ${image ? `<img class="detail-image" src="${esc(image)}" alt="" onerror="this.style.display='none'">` : ""}
-      <div class="detail-body">
-        <div class="detail-category">${esc(item.category)} · ${esc(item.source)}</div>
-        <h1>${esc(item.title)}</h1>
-        <div class="detail-subtitle">${esc(subtitleFor(item))}</div>
-        <div class="detail-date">${esc(item.date || "")}</div>
-        <div class="detail-text">${esc(fullText)}</div>
-        ${link ? `
-          <div class="source-box">
-            <p>Du möchtest den vollständigen Originalbericht lesen?</p>
-            <a class="source-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">
-              Originalbericht öffnen ↗
-            </a>
-          </div>
-        ` : ""}
-      </div>
-    </article>
-  `;
-
-  showView("article");
-}
-
-function goBack() {
-  showView(previousView === "article" ? "news" : previousView);
-}
-
-function updateStatus(data) {
-  const date = new Date(data.updated || Date.now()).toLocaleString("de-DE",{
-    dateStyle:"medium",timeStyle:"short"
-  });
-  const text = "Aktualisiert: " + date + " · " + allNews.length + " Meldungen";
-  $("#homeStatus").textContent = text;
-  $("#newsStatus").textContent = text;
-}
-
-async function loadNews(force = false) {
-  if (loading) return;
-  loading = true;
-  $("#homeStatus").textContent = "Nachrichten werden geladen …";
-  $("#newsStatus").textContent = "Nachrichten werden geladen …";
-
-  try {
-    const response = await fetch("/api/news" + (force ? "?refresh=1" : ""),{
-      cache:"no-store"
-    });
-    if (!response.ok) throw new Error("HTTP " + response.status);
-
-    const data = await response.json();
-    allNews = Array.isArray(data.items) ? data.items : [];
-
-    updateStatus(data);
-    renderHome();
-    renderNews();
-
-    if (currentArticle) {
-      const updatedIndex = allNews.findIndex(item => item.link === currentArticle.link);
-      if (updatedIndex >= 0) currentArticle = allNews[updatedIndex];
-    }
-  } catch(error) {
-    const message = '<div class="empty">Die Nachrichten konnten gerade nicht geladen werden. Bitte versuche es später erneut.</div>';
-    if (!allNews.length) {
-      $("#homeGrid").innerHTML = message;
-      $("#newsGrid").innerHTML = message;
-    }
-    $("#homeStatus").textContent = "Verbindung gerade nicht möglich.";
-    $("#newsStatus").textContent = "Verbindung gerade nicht möglich.";
-  } finally {
-    loading = false;
-  }
-}
-
-document.querySelectorAll(".nav button").forEach(button => {
-  button.addEventListener("click",() => showView(button.dataset.view));
-});
-
-document.querySelectorAll(".filter").forEach(button => {
-  button.addEventListener("click",() => {
-    currentCategory = button.dataset.cat;
-    document.querySelectorAll(".filter").forEach(b => b.classList.remove("active"));
-    button.classList.add("active");
-    renderNews();
-  });
-});
-
+document.querySelectorAll(".navlinks button").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
+document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{
+ currentCategory=b.dataset.cat;
+ document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));
+ render();
+}));
 loadNews();
-setInterval(() => loadNews(true),15 * 60 * 1000);
+setInterval(()=>loadNews(true),15*60*1000);
 </script>
 </body>
 </html>
