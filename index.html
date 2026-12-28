@@ -4,66 +4,197 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f7f8f5">
+<meta name="theme-color" content="#f5f7f4">
 <title>SÜDTIROL+ | Nachrichten</title>
 <style>
-:root{--bg:#f7f8f5;--surface:#fff;--text:#19251f;--muted:#758078;--green:#214d3b;--green2:#2e7053;--line:#e7ebe6;--shadow:0 8px 28px #14281c12}
+:root{
+ --bg:#f4f6f3;--surface:#fff;--text:#19251f;--muted:#758078;
+ --green:#214d3b;--green2:#2e7053;--line:#e7ebe6;
+ --shadow:0 10px 35px #14281c12;--shadow-hover:0 18px 45px #14281c20;
+ --south:#28724e;--south-bg:#e7f2e9;
+ --italy:#c94c4c;--italy-bg:#fbeaea;
+ --world:#3477b9;--world-bg:#e9f1fb;
+ --sport:#d58b27;--sport-bg:#fff2df;
+}
 *{box-sizing:border-box}
+html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif;transition:background .25s,color .25s}
-body.dark{--bg:#111a16;--surface:#1b2821;--text:#edf4ee;--muted:#aab8ae;--green:#a4d3b5;--green2:#79b991;--line:#304037;--shadow:0 8px 28px #0003}
-body.small{font-size:14px}body.large{font-size:18px}body.xlarge{font-size:20px}
-button,input,select{font:inherit}button{cursor:pointer}
-header{height:470px;position:relative;overflow:hidden;background:#314b3d}
-.hero-image{position:absolute;inset:0;background-size:cover;background-position:center 45%;opacity:1;transform:scale(1.015);transition:opacity .7s ease,transform 1.2s ease}
-header:before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(8,24,16,.48),rgba(8,24,16,.08) 85%)}
-header:after{content:"";position:absolute;z-index:2;left:0;right:0;bottom:0;height:250px;background:linear-gradient(to bottom,transparent 0%,color-mix(in srgb,var(--bg) 8%,transparent) 35%,color-mix(in srgb,var(--bg) 42%,transparent) 65%,color-mix(in srgb,var(--bg) 82%,transparent) 85%,var(--bg) 100%);pointer-events:none}
-.hero-inner{position:relative;z-index:3;max-width:1180px;margin:auto;padding:25px 24px}
+body.dark{
+ --bg:#111a16;--surface:#1b2821;--text:#edf4ee;--muted:#aab8ae;
+ --green:#a4d3b5;--green2:#79b991;--line:#304037;
+ --shadow:0 10px 35px #0003;--shadow-hover:0 18px 45px #0005;
+ --south:#8bc49b;--south-bg:#21382a;
+ --italy:#ef9292;--italy-bg:#402727;
+ --world:#8dbbea;--world-bg:#22364c;
+ --sport:#efbd72;--sport-bg:#45331e;
+}
+body.small{font-size:14px}
+body.large{font-size:18px}
+body.xlarge{font-size:20px}
+button,input,select{font:inherit}
+button{cursor:pointer}
+header{
+ height:480px;position:relative;overflow:hidden;
+ background:#314b3d;
+}
+.hero-image{
+ position:absolute;inset:0;background-size:cover;background-position:center 45%;
+ opacity:1;transform:scale(1.015);
+ transition:opacity .7s ease,transform 1.2s ease;
+}
+header:before{
+ content:"";position:absolute;inset:0;z-index:1;
+ background:linear-gradient(90deg,rgba(8,24,16,.68),rgba(8,24,16,.12) 90%);
+}
+header:after{
+ content:"";position:absolute;z-index:2;left:0;right:0;bottom:0;height:210px;
+ background:linear-gradient(to bottom,transparent,var(--bg));
+ pointer-events:none;
+}
+.hero-inner{position:relative;z-index:3;max-width:1240px;margin:auto;padding:25px 28px}
 .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.logo{font-size:25px;font-weight:900;letter-spacing:2px;color:white}.logo span{color:#c7e0b5}
+.logo{
+ font-size:27px;font-weight:900;letter-spacing:2px;color:white;
+ text-shadow:0 2px 12px #0005;
+}
+.logo span{color:#c7e0b5}
 .top-actions{display:flex;gap:9px}
-.top-actions button{border:1px solid #ffffff70;background:#ffffff20;color:white;border-radius:30px;padding:10px 14px;backdrop-filter:blur(8px)}
-.hero-copy{margin-top:110px;max-width:650px;color:white}
-.eyebrow{font-size:12px;letter-spacing:3px;font-weight:bold;color:#d4e7d0}
-.hero-copy h1{font-size:clamp(38px,6vw,66px);line-height:1.02;margin:14px 0}
-.hero-copy p{font-size:17px;line-height:1.6;color:#edf2ed;max-width:510px}
-main{max-width:1180px;margin:-8px auto 70px;padding:0 24px;position:relative;z-index:4}
-.toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:22px}
-.search{flex:1;min-width:190px;background:var(--surface);border:1px solid var(--line);border-radius:30px;padding:12px 17px;color:var(--text);outline:none}
-.pill{border:1px solid var(--line);background:var(--surface);color:var(--text);padding:11px 15px;border-radius:30px}
+.top-actions button{
+ border:1px solid #ffffff70;background:#ffffff20;color:white;
+ border-radius:30px;padding:11px 16px;backdrop-filter:blur(12px);
+ transition:background .2s,transform .2s;
+}
+.top-actions button:hover{background:#ffffff35;transform:translateY(-2px)}
+.hero-copy{margin-top:112px;max-width:680px;color:white}
+.eyebrow{
+ font-size:12px;letter-spacing:3px;font-weight:bold;color:#d4e7d0;
+ display:flex;align-items:center;gap:10px;
+}
+.eyebrow:before{content:"";width:27px;height:2px;background:#c7e0b5}
+.hero-copy h1{
+ font-size:clamp(39px,6vw,70px);line-height:1.02;
+ margin:15px 0;font-weight:900;letter-spacing:-2px;
+ text-shadow:0 3px 20px #0004;
+}
+.hero-copy p{font-size:17px;line-height:1.65;color:#edf2ed;max-width:520px}
+main{max-width:1240px;margin:-12px auto 70px;padding:0 28px;position:relative;z-index:4}
+.toolbar{
+ display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:16px;
+ background:var(--surface);padding:12px;border:1px solid var(--line);
+ border-radius:18px;box-shadow:var(--shadow);
+}
+.search{
+ flex:1;min-width:190px;background:var(--bg);border:1px solid var(--line);
+ border-radius:12px;padding:13px 16px;color:var(--text);outline:none;
+ transition:border .2s,box-shadow .2s;
+}
+.search:focus{border-color:var(--green2);box-shadow:0 0 0 3px #2e705322}
+.pill{
+ border:1px solid var(--line);background:var(--surface);color:var(--text);
+ padding:11px 15px;border-radius:12px;transition:.2s;font-weight:600;
+}
+.pill:hover{transform:translateY(-1px);border-color:var(--green2)}
 .pill.active{background:var(--green);color:white;border-color:var(--green)}
-.section{margin:35px 0}
-.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
-.section-head h2{font-size:25px;margin:0}.section-head span{font-size:13px;color:var(--muted)}
-.news-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:17px;overflow:hidden;box-shadow:var(--shadow);transition:transform .2s}
-.card:hover{transform:translateY(-3px)}
-.card-image{height:185px;background:linear-gradient(135deg,#dce7dc,#a9bcae);position:relative;overflow:hidden}
-.card-image img{width:100%;height:100%;object-fit:cover;display:block}
-.image-placeholder{height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:#46614f;font-size:13px;background:linear-gradient(135deg,#e4ebe3,#c4d2c4)}
+#lastUpdated{color:var(--muted);font-size:12px;margin:0 0 25px 5px}
+.section{margin:42px 0 50px;scroll-margin-top:20px}
+.section-head{
+ display:flex;align-items:center;justify-content:space-between;gap:15px;
+ margin-bottom:20px;padding:17px 20px;border-radius:17px;
+ border:1px solid var(--line);position:relative;overflow:hidden;
+ background:var(--surface);box-shadow:var(--shadow);
+}
+.section-head:before{
+ content:"";position:absolute;left:0;top:0;bottom:0;width:7px;
+ background:var(--section-color);
+}
+.section-head-main{display:flex;align-items:center;gap:14px;min-width:0}
+.section-icon{
+ width:49px;height:49px;display:grid;place-items:center;
+ border-radius:14px;background:var(--section-bg);font-size:25px;flex-shrink:0;
+}
+.section-head h2{font-size:25px;margin:0;font-weight:850;letter-spacing:-.5px}
+.section-head p{margin:5px 0 0;color:var(--muted);font-size:12px}
+.section-head>span{
+ font-size:12px;color:var(--section-color);font-weight:bold;
+ background:var(--section-bg);padding:8px 12px;border-radius:30px;
+ white-space:nowrap;
+}
+#section-suedtirol{--section-color:var(--south);--section-bg:var(--south-bg)}
+#section-italien{--section-color:var(--italy);--section-bg:var(--italy-bg)}
+#section-welt{--section-color:var(--world);--section-bg:var(--world-bg)}
+#section-sport{--section-color:var(--sport);--section-bg:var(--sport-bg)}
+.news-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.card{
+ background:var(--surface);border:1px solid var(--line);border-radius:19px;
+ overflow:hidden;box-shadow:var(--shadow);transition:transform .23s,box-shadow .23s,border-color .23s;
+ cursor:pointer;position:relative;min-width:0;
+}
+.card:hover{
+ transform:translateY(-6px);box-shadow:var(--shadow-hover);
+ border-color:color-mix(in srgb,var(--green2) 45%,var(--line));
+}
+.card:focus-visible{outline:3px solid var(--green2);outline-offset:3px}
+.card-image{height:195px;background:linear-gradient(135deg,#dce7dc,#a9bcae);position:relative;overflow:hidden}
+.card-image:after{
+ content:"";position:absolute;inset:40% 0 0;
+ background:linear-gradient(transparent,#00000010);pointer-events:none;
+}
+.card-image img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s}
+.card:hover .card-image img{transform:scale(1.055)}
+.image-placeholder{
+ height:100%;display:flex;align-items:center;justify-content:center;
+ flex-direction:column;gap:8px;color:#46614f;font-size:13px;
+ background:linear-gradient(135deg,#e4ebe3,#c4d2c4);
+}
 .image-placeholder b{font-size:34px}
-.card.compact .card-image{height:130px}
-.card-content{padding:17px}
-.meta{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:11px;margin-bottom:10px}
+.card.compact .card-image{height:135px}
+.card-content{padding:18px}
+.meta{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:11px;margin-bottom:12px}
 .tag{color:var(--green2);font-weight:bold;text-transform:uppercase;letter-spacing:.7px}
-.card h3{font-size:18px;line-height:1.35;margin:0 0 10px}
-.card p{font-size:14px;line-height:1.55;color:var(--muted);margin:0 0 15px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.card h3{font-size:18px;line-height:1.4;margin:0 0 10px;font-weight:750}
+.card p{
+ font-size:14px;line-height:1.6;color:var(--muted);margin:0 0 15px;
+ display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+}
 .card-buttons{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.read-more,.icon-btn{border:0;background:transparent;color:var(--green2);font-weight:bold;padding:7px 0}
-.icon-btn{font-size:19px;padding:5px 8px}.icon-btn.saved{color:#d39a2e}
-.empty{padding:35px;text-align:center;background:var(--surface);border:1px dashed var(--line);border-radius:16px;color:var(--muted)}
-#detail{display:none;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,4vw,42px);box-shadow:var(--shadow)}
-#detail .back{border:0;background:transparent;color:var(--green2);font-weight:bold;padding:0 0 20px}
-#detail h1{font-size:clamp(27px,4vw,42px);line-height:1.15}
+.read-more{
+ border:0;background:transparent;color:var(--green2);font-weight:bold;
+ padding:7px 0;pointer-events:none;
+}
+.icon-btn{
+ font-size:20px;padding:5px 8px;border:0;background:var(--bg);
+ color:var(--green2);border-radius:9px;position:relative;z-index:2;
+}
+.icon-btn:hover{background:var(--south-bg)}
+.icon-btn.saved{color:#d39a2e}
+.empty{
+ padding:35px;text-align:center;background:var(--surface);
+ border:1px dashed var(--line);border-radius:16px;color:var(--muted);
+}
+#detail{
+ display:none;background:var(--surface);border:1px solid var(--line);
+ border-radius:22px;padding:clamp(20px,4vw,46px);box-shadow:var(--shadow);
+}
+#detail .back{
+ border:0;background:var(--bg);color:var(--green2);font-weight:bold;
+ padding:11px 15px;border-radius:12px;margin-bottom:20px;
+}
+#detail h1{font-size:clamp(27px,4vw,44px);line-height:1.16;letter-spacing:-.8px}
 .detail-meta{color:var(--muted);font-size:13px}
-.detail-image{width:100%;max-height:430px;object-fit:cover;border-radius:14px;margin:15px 0}
-.detail-text{font-size:17px;line-height:1.8;white-space:pre-line}
+.detail-image{width:100%;max-height:460px;object-fit:cover;border-radius:17px;margin:15px 0}
+.detail-text{font-size:17px;line-height:1.85;white-space:pre-line}
 .video-wrap{margin:25px 0;padding:16px;background:var(--bg);border:1px solid var(--line);border-radius:15px}
 .video-wrap h3{margin:0 0 12px;font-size:18px}
 .video-frame{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#000;display:block}
 .video-frame video{height:auto;max-height:650px;object-fit:contain}
 .video-note{font-size:12px;color:var(--muted);margin-top:9px}
-.source-link{display:inline-block;margin-top:20px;background:var(--green);color:white;text-decoration:none;padding:13px 18px;border-radius:30px}
-footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
+.source-link{
+ display:inline-block;margin-top:24px;background:var(--green);color:white;
+ text-decoration:none;padding:14px 20px;border-radius:12px;font-weight:bold;
+ transition:transform .2s,opacity .2s;
+}
+.source-link:hover{transform:translateY(-2px);opacity:.9}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:30px}
 .overlay{display:none;position:fixed;inset:0;background:#0008;z-index:20;justify-content:flex-end}
 .overlay.open{display:flex}
 .drawer{width:min(470px,100%);height:100%;overflow:auto;background:var(--bg);padding:24px;box-shadow:var(--shadow)}
@@ -84,7 +215,18 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1d382b;color:white;padding:12px 18px;border-radius:30px;z-index:50;display:none}
 body.no-animations *,body.no-animations *:before,body.no-animations *:after{transition:none!important;animation:none!important}
 @media(max-width:850px){.news-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:580px){header{height:420px}.hero-inner{padding:20px 17px}.hero-copy{margin-top:95px}.hero-copy p{font-size:15px}main{padding:0 15px}.news-grid{grid-template-columns:1fr}.card-image{height:205px}.toolbar{gap:7px}.pill{padding:10px 12px;font-size:13px}.top-actions button{padding:9px 11px}.section-head h2{font-size:22px}}
+@media(max-width:580px){
+ header{height:420px}.hero-inner{padding:20px 17px}.hero-copy{margin-top:95px}
+ .hero-copy p{font-size:15px}main{padding:0 15px}
+ .news-grid{grid-template-columns:1fr;gap:15px}
+ .card-image{height:210px}.toolbar{gap:7px;padding:9px}
+ .pill{padding:10px 12px;font-size:13px}
+ .top-actions button{padding:9px 11px;font-size:12px}
+ .section-head{padding:14px}.section-head h2{font-size:21px}
+ .section-icon{width:43px;height:43px;font-size:22px}
+ .section-head p{font-size:11px}
+ .section-head>span{font-size:10px;padding:7px 9px}
+}
 </style>
 </head>
 <body>
@@ -115,12 +257,36 @@ body.no-animations *,body.no-animations *:before,body.no-animations *:after{tran
 <button class="pill" id="unreadButton" onclick="setView('unread')">Ungelesen</button>
 <button class="pill" id="refreshButton" onclick="loadNews(true)">↻ Aktualisieren</button>
 </div>
-<div id="lastUpdated" style="color:var(--muted);font-size:12px;margin:0 0 22px"></div>
+<div id="lastUpdated"></div>
 <div id="newsSections">
-<section class="section" id="section-suedtirol"><div class="section-head"><h2>🏔 Südtirol</h2><span id="count-suedtirol"></span></div><div class="news-grid" id="suedtirol"></div></section>
-<section class="section" id="section-italien"><div class="section-head"><h2>🇮🇹 Italien</h2><span id="count-italien"></span></div><div class="news-grid" id="italien"></div></section>
-<section class="section" id="section-welt"><div class="section-head"><h2>🌍 Welt</h2><span id="count-welt"></span></div><div class="news-grid" id="welt"></div></section>
-<section class="section" id="section-sport"><div class="section-head"><h2>⚽ Sport</h2><span id="count-sport"></span></div><div class="news-grid" id="sport"></div></section>
+<section class="section" id="section-suedtirol">
+ <div class="section-head">
+  <div class="section-head-main"><div class="section-icon">🏔️</div><div><h2>Südtirol</h2><p>Nachrichten aus deiner Heimat</p></div></div>
+  <span id="count-suedtirol"></span>
+ </div>
+ <div class="news-grid" id="suedtirol"></div>
+</section>
+<section class="section" id="section-italien">
+ <div class="section-head">
+  <div class="section-head-main"><div class="section-icon">🇮🇹</div><div><h2>Italien</h2><p>Was in Italien passiert</p></div></div>
+  <span id="count-italien"></span>
+ </div>
+ <div class="news-grid" id="italien"></div>
+</section>
+<section class="section" id="section-welt">
+ <div class="section-head">
+  <div class="section-head-main"><div class="section-icon">🌍</div><div><h2>Welt</h2><p>Die wichtigsten internationalen Nachrichten</p></div></div>
+  <span id="count-welt"></span>
+ </div>
+ <div class="news-grid" id="welt"></div>
+</section>
+<section class="section" id="section-sport">
+ <div class="section-head">
+  <div class="section-head-main"><div class="section-icon">⚽</div><div><h2>Sport</h2><p>Aktuelles aus der Sportwelt</p></div></div>
+  <span id="count-sport"></span>
+ </div>
+ <div class="news-grid" id="sport"></div>
+</section>
 </div>
 </div>
 
@@ -304,7 +470,6 @@ function getDescription(item){return cleanText(item.description||item.summary||"
 function getDate(item){const d=new Date(item.date||"");return isNaN(d.getTime())?"":d.toLocaleString("de-DE",{dateStyle:"medium",timeStyle:"short"})}
 function escapeHTML(str){return String(str||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
-/* Bild-Platzhalter: zeigt niemals mehr "Bild nicht verfügbar". */
 function imagePlaceholder(){
  return '<div class="image-placeholder"><b>🏔</b><span>SÜDTIROL+</span></div>';
 }
@@ -315,13 +480,13 @@ function imageMarkup(item){
 }
 function createCard(item){
  const id=encodeURIComponent(getId(item)),saved=isSaved(item),description=getDescription(item);
- return `<article class="card">
+ return `<article class="card" role="button" tabindex="0" aria-label="Artikel lesen: ${escapeHTML(cleanText(item.title||"Nachricht"))}" onclick="openArticle('${id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openArticle('${id}')}">
  <div class="card-image">${imageMarkup(item)}</div>
  <div class="card-content">
  <div class="meta"><span class="tag">${escapeHTML(item.source||"Nachrichten")}</span><span>${escapeHTML(getDate(item))}</span></div>
  <h3>${escapeHTML(cleanText(item.title||"Nachricht"))}</h3>
  <p>${escapeHTML(description.slice(0,420))}${description.length>420?"…":""}</p>
- <div class="card-buttons"><button class="read-more" onclick="openArticle('${id}')">Bericht lesen →</button><button class="icon-btn ${saved?"saved":""}" title="Merken" onclick="toggleSaved(decodeURIComponent('${id}'))">${saved?"★":"☆"}</button></div>
+ <div class="card-buttons"><span class="read-more">Bericht lesen →</span><button class="icon-btn ${saved?"saved":""}" title="Merken" aria-label="Artikel merken" onclick="event.stopPropagation();toggleSaved(decodeURIComponent('${id}'))">${saved?"★":"☆"}</button></div>
  </div></article>`;
 }
 function renderNews(){
@@ -347,8 +512,6 @@ function renderNews(){
  document.getElementById("newsSections").style.display=currentView==="missed"?"none":"";
 }
 
-/* Nur echte Video-Dateien und unterstützte Player werden eingebettet.
-   Beliebige Artikel-Links werden NICHT als Videos ausgegeben. */
 function videoMarkup(item){
  const raw=safeUrl(item.videoUrl||"");
  if(!raw)return "";
@@ -371,15 +534,11 @@ function videoMarkup(item){
  if(embed){
   return `<div class="video-wrap"><h3>▶ Video zum Bericht</h3><iframe class="video-frame" src="${escapeHTML(embed)}" title="Nachrichtenvideo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div>`;
  }
-
  const type=String(item.videoType||"").toLowerCase();
  const isDirectVideo=type.startsWith("video/")||/\.(mp4|webm|ogg)(\?|$)/i.test(raw);
-
  if(isDirectVideo){
   return `<div class="video-wrap"><h3>▶ Video zum Bericht</h3><video class="video-frame" controls playsinline preload="metadata"><source src="${escapeHTML(raw)}" ${type.startsWith("video/")?`type="${escapeHTML(type)}"`:""}>Dein Browser kann dieses Video nicht abspielen.</video></div>`;
  }
-
- /* Kein externer Link und kein falscher Player bei normalen Artikelseiten. */
  return "";
 }
 
@@ -392,12 +551,10 @@ function openArticle(encodedId){
  document.getElementById("detailMeta").textContent=(item.source||"Nachrichten")+" · "+getDate(item);
  document.getElementById("detailTitle").textContent=cleanText(item.title);
  document.getElementById("detailText").textContent=getDescription(item);
-
  const image=document.getElementById("detailImage"),src=safeUrl(item.image||"");
  image.onerror=()=>{image.style.display="none";image.removeAttribute("src")};
  image.style.display=src?"block":"none";
  if(src)image.src=src;else image.removeAttribute("src");
-
  document.getElementById("videoArea").innerHTML=videoMarkup(item);
  const link=document.getElementById("detailLink"),url=safeUrl(item.link);
  link.href=url||"#";link.style.display=url?"inline-block":"none";
