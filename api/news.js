@@ -3,64 +3,42 @@ const FEEDS = [
   {
     url: "https://www.stol.it/feed",
     source: "STOL",
-    category: "Südtirol"
+    category: "Südtirol",
+    translate: false
   },
   {
     url: "https://www.rainews.it/rss/tutti",
     source: "Rai News",
-    category: "Italien"
+    category: "Italien",
+    translate: true
   },
   {
     url: "https://www.tagesschau.de/xml/rss2",
     source: "Tagesschau",
-    category: "Welt"
+    category: "Welt",
+    translate: false
   },
   {
     url: "https://www.euronews.com/rss?format=mrss&level=theme&name=sport",
     source: "Euronews",
-    category: "Sport"
+    category: "Sport",
+    translate: true
   }
 ];
 
-// HTML-Zeichen und deutsche Umlaute umwandeln
 function decodeEntities(value = "") {
   const entities = {
-    amp: "&",
-    quot: '"',
-    apos: "'",
-    lt: "<",
-    gt: ">",
-    nbsp: " ",
-    auml: "ä",
-    ouml: "ö",
-    uuml: "ü",
-    Auml: "Ä",
-    Ouml: "Ö",
-    Uuml: "Ü",
-    szlig: "ß",
-    bdquo: "„",
-    ldquo: "“",
-    rdquo: "”",
-    lsquo: "‘",
-    rsquo: "’",
-    ndash: "–",
-    mdash: "—",
-    hellip: "…",
-    euro: "€",
-    copy: "©",
-    reg: "®",
-    deg: "°",
-    trade: "™",
-    middot: "·",
-    bull: "•",
-    laquo: "«",
-    raquo: "»",
-    acute: "´"
+    amp: "&", quot: '"', apos: "'", lt: "<", gt: ">",
+    nbsp: " ", auml: "ä", ouml: "ö", uuml: "ü",
+    Auml: "Ä", Ouml: "Ö", Uuml: "Ü", szlig: "ß",
+    bdquo: "„", ldquo: "“", rdquo: "”",
+    lsquo: "‘", rsquo: "’", ndash: "–", mdash: "—",
+    hellip: "…", euro: "€", copy: "©", reg: "®",
+    laquo: "«", raquo: "»", bull: "•", middot: "·"
   };
 
   let result = String(value);
 
-  // Mehrfach kodierte Zeichen ebenfalls umwandeln
   for (let i = 0; i < 5; i++) {
     const previous = result;
 
@@ -68,23 +46,15 @@ function decodeEntities(value = "") {
       /&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]+);/gi,
       (match, entity) => {
         if (/^#x/i.test(entity)) {
-          const number = parseInt(entity.slice(2), 16);
-
-          return Number.isInteger(number) &&
-            number > 0 &&
-            number <= 0x10ffff
-            ? String.fromCodePoint(number)
-            : match;
+          const n = parseInt(entity.slice(2), 16);
+          return n > 0 && n <= 0x10ffff
+            ? String.fromCodePoint(n) : match;
         }
 
         if (entity.startsWith("#")) {
-          const number = parseInt(entity.slice(1), 10);
-
-          return Number.isInteger(number) &&
-            number > 0 &&
-            number <= 0x10ffff
-            ? String.fromCodePoint(number)
-            : match;
+          const n = parseInt(entity.slice(1), 10);
+          return n > 0 && n <= 0x10ffff
+            ? String.fromCodePoint(n) : match;
         }
 
         return Object.prototype.hasOwnProperty.call(entities, entity)
@@ -99,7 +69,6 @@ function decodeEntities(value = "") {
   return result;
 }
 
-// Text bereinigen
 function cleanText(value = "") {
   return decodeEntities(
     String(value)
@@ -115,16 +84,13 @@ function cleanText(value = "") {
 
 function limitText(value, max = 1200) {
   const text = cleanText(value);
-
   return text.length > max
     ? text.slice(0, max).trim() + "…"
     : text;
 }
 
-// XML-Tags auslesen
 function extractTag(xml, tag) {
   const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
   const regex = new RegExp(
     `<${escaped}\\b[^>]*>([\\s\\S]*?)<\\/${escaped}\\s*>`,
     "i"
@@ -134,7 +100,6 @@ function extractTag(xml, tag) {
   return match ? match[1] : "";
 }
 
-// Bildadresse auslesen
 function extractImage(item) {
   const patterns = [
     /<media:content[^>]+url=["']([^"']+)["']/i,
@@ -145,24 +110,121 @@ function extractImage(item) {
 
   for (const pattern of patterns) {
     const match = item.match(pattern);
+    if (match) return decodeEntities(match[1]);
+  }
 
-    if (match) {
-      return decodeEntities(match[1]);
+  return "";
+}
+
+// Kurze Beschreibung aus den Metadaten einer Artikelseite holen
+function extractMetaDescription(html) {
+  const tags = html.match(/<meta\b[^>]*>/gi) || [];
+
+  for (const tag of tags) {
+    const name =
+      tag.match(/\b(?:name|property)=["']([^"']+)["']/i)?.[1] || "";
+
+    const content =
+      tag.match(/\bcontent=["']([^"']*)["']/i)?.[1] || "";
+
+    if (
+      ["description", "og:description", "twitter:description"]
+        .includes(name.toLowerCase()) &&
+      content
+    ) {
+      return limitText(content, 700);
     }
   }
 
   return "";
 }
 
-// RSS-Nachrichten auslesen
+async function fetchArticleDescription(link) {
+  if (!link || !/^https?:\/\//i.test(link)) return "";
+
+  try {
+    const response = await fetch(link, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; SuedtirolPlus/1.0)",
+        "Accept": "text/html"
+      },
+      signal: AbortSignal.timeout(9000)
+    });
+
+    if (!response.ok) return "";
+
+    const html = await response.text();
+    return extractMetaDescription(html);
+  } catch (error) {
+    console.error("Artikelbeschreibung nicht verfügbar:", error);
+    return "";
+  }
+}
+
+// Übersetzung in kleinere Textabschnitte aufteilen
+function splitText(text, maxLength = 450) {
+  const words = text.split(/\s+/);
+  const chunks = [];
+  let current = "";
+
+  for (const word of words) {
+    if ((current + " " + word).trim().length > maxLength && current) {
+      chunks.push(current);
+      current = word;
+    } else {
+      current = (current + " " + word).trim();
+    }
+  }
+
+  if (current) chunks.push(current);
+  return chunks;
+}
+
+// Übersetzung über MyMemory
+async function translateToGerman(text) {
+  const original = cleanText(text);
+  if (!original) return "";
+
+  try {
+    const chunks = splitText(original);
+    const translated = [];
+
+    for (const chunk of chunks) {
+      const url =
+        "https://api.mymemory.translated.net/get?q=" +
+        encodeURIComponent(chunk) +
+        "&langpair=auto|de";
+
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(10000)
+      });
+
+      if (!response.ok) {
+        throw new Error("Übersetzungsdienst nicht erreichbar");
+      }
+
+      const data = await response.json();
+      const result = data?.responseData?.translatedText;
+
+      if (!result || data.responseStatus !== 200) {
+        throw new Error("Übersetzung nicht verfügbar");
+      }
+
+      translated.push(cleanText(result));
+    }
+
+    return translated.join(" ");
+  } catch (error) {
+    console.error("Übersetzung fehlgeschlagen:", error);
+    return original;
+  }
+}
+
 function parseFeed(xml, feed) {
   const items = xml.match(/<item\b[\s\S]*?<\/item>/gi) || [];
 
   return items.map(item => {
-    const title = limitText(
-      extractTag(item, "title"),
-      250
-    );
+    const title = limitText(extractTag(item, "title"), 250);
 
     const description =
       extractTag(item, "content:encoded") ||
@@ -180,16 +242,16 @@ function parseFeed(xml, feed) {
     return {
       title,
       description: limitText(description),
-      link: decodeEntities(link),
+      link,
       date,
       image: extractImage(item),
       source: feed.source,
-      category: feed.category
+      category: feed.category,
+      translate: feed.translate
     };
   }).filter(item => item.title && item.link);
 }
 
-// RSS-Feed laden
 async function fetchFeed(feed) {
   try {
     const response = await fetch(feed.url, {
@@ -205,21 +267,48 @@ async function fetchFeed(feed) {
     }
 
     const xml = await response.text();
+    const items = parseFeed(xml, feed);
 
-    return parseFeed(xml, feed);
+    // Bei STOL fehlende Beschreibungen ergänzen
+    if (feed.source === "STOL") {
+      return Promise.all(items.map(async item => {
+        const missing =
+          !item.description ||
+          item.description === "-" ||
+          item.description.length < 25;
+
+        if (missing) {
+          const fallback = await fetchArticleDescription(item.link);
+          if (fallback) item.description = fallback;
+        }
+
+        return item;
+      }));
+    }
+
+    return items;
   } catch (error) {
     console.error(`Fehler bei ${feed.source}:`, error);
     return [];
   }
 }
 
-// LETZTE SICHERHEITSPRÜFUNG:
-// Alle Textfelder vor der Ausgabe nochmals umwandeln
-function finalizeItem(item) {
+async function finalizeItem(item) {
+  let title = cleanText(item.title);
+  let description = cleanText(item.description);
+
+  // Italienische und englische Quellen übersetzen
+  if (item.translate) {
+    title = await translateToGerman(title);
+
+    if (description && description !== "-") {
+      description = await translateToGerman(description);
+    }
+  }
+
   return {
-    ...item,
-    title: cleanText(item.title),
-    description: cleanText(item.description),
+    title,
+    description,
     link: decodeEntities(item.link),
     date: cleanText(item.date),
     image: decodeEntities(item.image),
@@ -228,7 +317,6 @@ function finalizeItem(item) {
   };
 }
 
-// API
 export default async function handler(req, res) {
   res.setHeader(
     "Cache-Control",
@@ -244,27 +332,22 @@ export default async function handler(req, res) {
   }
 
   try {
-    const results = await Promise.all(
-      FEEDS.map(fetchFeed)
-    );
-
+    const results = await Promise.all(FEEDS.map(fetchFeed));
     const allItems = results.flat();
 
-    // Doppelte Nachrichten entfernen
     const uniqueItems = Array.from(
-      new Map(
-        allItems.map(item => [item.link, item])
-      ).values()
+      new Map(allItems.map(item => [item.link, item])).values()
     );
 
-    // Neueste Nachrichten zuerst
     uniqueItems.sort((a, b) => {
       return new Date(b.date).getTime() -
         new Date(a.date).getTime();
     });
 
-    // Alle Nachrichten vor der Ausgabe bereinigen
-    const finalItems = uniqueItems.map(finalizeItem);
+    // Übersetzungen parallel ausführen
+    const finalItems = await Promise.all(
+      uniqueItems.map(finalizeItem)
+    );
 
     return res.status(200).json({
       updated: new Date().toISOString(),
