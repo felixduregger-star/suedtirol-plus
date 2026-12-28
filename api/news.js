@@ -221,7 +221,7 @@ function parseFeed(xml, feed) {
     const media = extractMedia(entry, feed.url);
 
     return {
-      title: clean(tag(entry, ["title"])).replace(/\\s+(?:[-–|]\\s*)?(?:stol\\.it|suedtirolnews\\.it|orf\\.at|rainews\\.it|tagesschau\\.de)$/i, "").trim(),
+      title: clean(tag(entry, ["title"])).replace(/\s+(?:[-–|]\s*)?(?:stol\.it|suedtirolnews\.it|orf\.at|rainews\.it|tagesschau\.de)$/i, "").trim(),
       description: limit(tag(entry, [
         "content:encoded",
         "description",
