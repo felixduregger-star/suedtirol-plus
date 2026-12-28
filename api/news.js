@@ -1,4 +1,3 @@
-
 const FEEDS = [
   { url: "https://www.stol.it/feed", source: "STOL", category: "suedtirol", language: null },
   { url: "https://rss.orf.at/suedtirol.xml", source: "ORF Südtirol", category: "suedtirol", language: null },
@@ -12,8 +11,10 @@ const FEEDS = [
 const MAX_ITEMS_PER_FEED = 10;
 const MAX_DESCRIPTION_LENGTH = 1600;
 const MAX_ARTICLE_LOOKUPS = 36;
+const MAX_COMMONS_IMAGE_LOOKUPS = 24;
 const ARTICLE_TIMEOUT_MS = 5500;
 const FEED_TIMEOUT_MS = 9000;
+const COMMONS_TIMEOUT_MS = 6500;
 
 function decode(value = "") {
   const entities = {
@@ -28,8 +29,14 @@ function decode(value = "") {
       const code = entity[1].toLowerCase() === "x"
         ? parseInt(entity.slice(2), 16)
         : parseInt(entity.slice(1), 10);
-      try { return String.fromCodePoint(code); } catch { return ""; }
+
+      try {
+        return String.fromCodePoint(code);
+      } catch {
+        return "";
+      }
     }
+
     return entities[entity] ?? entities[entity.toLowerCase()] ?? match;
   });
 }
@@ -52,12 +59,17 @@ function limit(value, max = MAX_DESCRIPTION_LENGTH) {
 
 function safeUrl(value, base) {
   if (!value) return "";
+
   try {
     const url = new URL(decode(value).trim(), base);
+
     if (url.protocol !== "https:" && url.protocol !== "http:") return "";
+
     const host = url.hostname.toLowerCase();
+
     if (host === "localhost" || host === "127.0.0.1" || host === "::1") return "";
     if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) return "";
+
     return url.href;
   } catch {
     return "";
@@ -68,24 +80,30 @@ function tag(xml, names) {
   for (const name of names) {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const match = xml.match(new RegExp(`<${escaped}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${escaped}\\s*>`, "i"));
+
     if (match?.[1]) return match[1].trim();
   }
+
   return "";
 }
 
 function tagBlocks(xml, names) {
   const blocks = [];
+
   for (const name of names) {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const regex = new RegExp(`<${escaped}\\b[^>]*?(?:\\/\\s*>|>[\\s\\S]*?<\\/${escaped}\\s*>)`, "gi");
+
     blocks.push(...(xml.match(regex) || []));
   }
+
   return blocks;
 }
 
 function getAttr(block, name) {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const match = String(block || "").match(new RegExp(`\\b${escaped}\\s*=\\s*(["'])([\\s\\S]*?)\\1`, "i"));
+
   return match?.[2] ? decode(match[2]) : "";
 }
 
@@ -99,12 +117,20 @@ function extractSrcset(value, base) {
 
 function isUsableImage(url) {
   if (!url) return false;
+
   try {
     const parsed = new URL(url);
+
     if (!/^https?:$/.test(parsed.protocol)) return false;
+
     const path = parsed.pathname.toLowerCase();
+
     if (/\.(svg|ico)$/i.test(path)) return false;
-    if (/(logo|favicon|sprite|avatar|placeholder|no[-_]?image|default[-_]?image|social[-_]?icon|badge|tracking|pixel)/i.test(path)) return false;
+
+    if (/(logo|favicon|sprite|avatar|placeholder|no[-_]?image|default[-_]?image|social[-_]?icon|badge|tracking|pixel)/i.test(path)) {
+      return false;
+    }
+
     return true;
   } catch {
     return false;
@@ -122,10 +148,13 @@ function imageKey(value) {
     ]);
 
     for (const key of [...url.searchParams.keys()]) {
-      if (resizeParams.has(key.toLowerCase())) url.searchParams.delete(key);
+      if (resizeParams.has(key.toLowerCase())) {
+        url.searchParams.delete(key);
+      }
     }
 
     url.searchParams.sort();
+
     const query = url.searchParams.toString();
 
     return `${url.hostname.toLowerCase().replace(/^www\./, "")}${url.pathname.toLowerCase()}`
@@ -141,9 +170,11 @@ function uniqueImageUrls(values, base) {
 
   for (const value of values.flat(Infinity)) {
     const url = safeUrl(value, base);
+
     if (!isUsableImage(url)) continue;
 
     const key = imageKey(url);
+
     if (seen.has(key)) continue;
 
     seen.add(key);
@@ -197,7 +228,10 @@ function extractFeedImages(entry, base) {
 
 function extractLink(xml, base) {
   const normal = tag(xml, ["link"]);
-  if (normal && !normal.includes("<")) return safeUrl(normal, base);
+
+  if (normal && !normal.includes("<")) {
+    return safeUrl(normal, base);
+  }
 
   const links = [...xml.matchAll(/<link\b([^>]*)\/?\s*>/gi)];
 
@@ -206,7 +240,9 @@ function extractLink(xml, base) {
     const href = getAttr(attrs, "href");
     const rel = getAttr(attrs, "rel") || "alternate";
 
-    if (href && rel !== "enclosure") return safeUrl(href, base);
+    if (href && rel !== "enclosure") {
+      return safeUrl(href, base);
+    }
   }
 
   return "";
@@ -328,7 +364,10 @@ function collectJsonLdImages(html, base) {
 
   for (const script of scripts) {
     const body = script.replace(/^<script\b[^>]*>/i, "").replace(/<\/script>$/i, "").trim();
-    try { visit(JSON.parse(body)); } catch {}
+
+    try {
+      visit(JSON.parse(body));
+    } catch {}
   }
 
   return uniqueImageUrls(found, base);
@@ -344,40 +383,6 @@ function extractVideoFromHtml(html, base) {
       videoUrl: video,
       videoType: getMetaValues(html, ["og:video:type"])[0] || ""
     };
-  }
-
-  const scripts = String(html || "").match(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi) || [];
-
-  for (const script of scripts) {
-    const body = script.replace(/^<script\b[^>]*>/i, "").replace(/<\/script>$/i, "").trim();
-
-    try {
-      const data = JSON.parse(body);
-      const queue = Array.isArray(data) ? [...data] : [data];
-
-      while (queue.length) {
-        const obj = queue.shift();
-        if (!obj || typeof obj !== "object") continue;
-
-        if (Array.isArray(obj)) {
-          queue.push(...obj);
-          continue;
-        }
-
-        if (obj["@graph"]) {
-          queue.push(...(Array.isArray(obj["@graph"]) ? obj["@graph"] : [obj["@graph"]]));
-        }
-
-        const type = String(obj["@type"] || "").toLowerCase();
-
-        if (type.includes("video") && (obj.contentUrl || obj.embedUrl)) {
-          return {
-            videoUrl: safeUrl(obj.contentUrl || obj.embedUrl, base),
-            videoType: obj.encodingFormat || (obj.embedUrl ? "embed" : "")
-          };
-        }
-      }
-    } catch {}
   }
 
   return {};
@@ -404,7 +409,10 @@ async function fetchArticleMetadata(link) {
 
     const html = (await response.text()).slice(0, 2500000);
 
-    const metaImages = getMetaValues(html, ["og:image", "og:image:url", "twitter:image", "twitter:image:src"]);
+    const metaImages = getMetaValues(html, [
+      "og:image", "og:image:url", "twitter:image", "twitter:image:src"
+    ]);
+
     const jsonImages = collectJsonLdImages(html, url);
 
     const articleBlocks = [
@@ -456,10 +464,12 @@ async function processWithLimit(items, concurrency, callback) {
     }
   }
 
-  await Promise.all(Array.from(
-    { length: Math.min(concurrency, items.length) },
-    () => worker()
-  ));
+  await Promise.all(
+    Array.from(
+      { length: Math.min(concurrency, items.length) },
+      () => worker()
+    )
+  );
 
   return results;
 }
@@ -472,6 +482,7 @@ function removeDuplicates(items) {
       const url = new URL(item.link);
       url.hash = "";
       url.search = "";
+
       const key = url.toString().replace(/\/$/, "");
 
       if (seen.has(key)) return false;
@@ -502,7 +513,12 @@ async function enrichAndDeduplicateImages(items) {
   }
 
   const lookupItems = needsLookup.slice(0, MAX_ARTICLE_LOOKUPS);
-  const metadata = await processWithLimit(lookupItems, 5, item => fetchArticleMetadata(item.link));
+
+  const metadata = await processWithLimit(
+    lookupItems,
+    5,
+    item => fetchArticleMetadata(item.link)
+  );
 
   lookupItems.forEach((item, index) => {
     const extra = metadata[index] || {};
@@ -549,42 +565,189 @@ async function enrichAndDeduplicateImages(items) {
   return items;
 }
 
+/* AUTOMATISCHE BILDSUCHE ÜBER WIKIMEDIA COMMONS */
+
+function commonsSearchQuery(item) {
+  let title = clean(item.title || "");
+
+  title = title
+    .replace(/[^\p{L}\p{N}\s-]/gu, " ")
+    .replace(/\b(der|die|das|ein|eine|und|oder|mit|von|für|nach|bei|in|am|im|an|auf|the|and|for|with|from|to)\b/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const words = title.split(" ").filter(word => word.length > 2);
+
+  if (words.length >= 2) {
+    return words.slice(0, 5).join(" ");
+  }
+
+  const categoryTerms = {
+    suedtirol: "South Tyrol Italy mountains",
+    italien: "Italy city landscape",
+    welt: "world news international",
+    sport: "sports stadium football"
+  };
+
+  return categoryTerms[item.category] || "news photography";
+}
+
+async function searchCommonsImage(item, alreadyUsed) {
+  const query = commonsSearchQuery(item);
+
+  const apiUrl = new URL("https://commons.wikimedia.org/w/api.php");
+
+  apiUrl.search = new URLSearchParams({
+    action: "query",
+    format: "json",
+    generator: "search",
+    gsrsearch: `filetype:bitmap ${query}`,
+    gsrnamespace: "6",
+    gsrlimit: "8",
+    prop: "imageinfo",
+    iiprop: "url|extmetadata",
+    iiurlwidth: "1000",
+    origin: "*"
+  }).toString();
+
+  try {
+    const response = await fetch(apiUrl, {
+      headers: {
+        "User-Agent": "SuedtirolPlus/2.0 (news image search)"
+      },
+      signal: AbortSignal.timeout(COMMONS_TIMEOUT_MS)
+    });
+
+    if (!response.ok) return null;
+
+    const data = await response.json();
+    const pages = Object.values(data?.query?.pages || {});
+
+    for (const page of pages) {
+      const info = page.imageinfo?.[0];
+      if (!info) continue;
+
+      const metadata = info.extmetadata || {};
+      const license = clean(metadata.LicenseShortName?.value || "").toLowerCase();
+
+      const isFreeLicense =
+        license.includes("cc0") ||
+        license.includes("public domain") ||
+        license.includes("gemeinfrei");
+
+      if (!isFreeLicense) continue;
+
+      const image = safeUrl(info.thumburl || info.url);
+      if (!isUsableImage(image)) continue;
+
+      const key = imageKey(image);
+      if (alreadyUsed.has(key)) continue;
+
+      return {
+        image,
+        imageCredit: clean(metadata.Artist?.value || ""),
+        imageLicense: clean(metadata.LicenseShortName?.value || ""),
+        imagePage: safeUrl(info.descriptionurl)
+      };
+    }
+  } catch (error) {
+    console.error("Commons-Bildsuche:", error.message);
+  }
+
+  return null;
+}
+
+async function addCommonsFallbackImages(items) {
+  const used = new Set();
+
+  for (const item of items) {
+    if (item.image) {
+      used.add(imageKey(item.image));
+    }
+  }
+
+  const missing = items.filter(item => !item.image).slice(0, MAX_COMMONS_IMAGE_LOOKUPS);
+
+  await processWithLimit(missing, 3, async item => {
+    const result = await searchCommonsImage(item, used);
+
+    if (result) {
+      const key = imageKey(result.image);
+
+      if (!used.has(key)) {
+        item.image = result.image;
+        item.imageCredit = result.imageCredit;
+        item.imageLicense = result.imageLicense;
+        item.imagePage = result.imagePage;
+
+        used.add(key);
+      }
+    }
+
+    return true;
+  });
+
+  return items;
+}
+
+/* ÜBERSETZUNG */
+
 function splitText(value, maxLength = 750) {
   const text = clean(value);
-  if (text.length <= maxLength) return text ? [text] : [];
+
+  if (text.length <= maxLength) {
+    return text ? [text] : [];
+  }
 
   const chunks = [];
   let rest = text;
 
   while (rest.length > maxLength) {
     let cut = rest.lastIndexOf(" ", maxLength);
-    if (cut < maxLength * 0.55) cut = maxLength;
+
+    if (cut < maxLength * 0.55) {
+      cut = maxLength;
+    }
 
     chunks.push(rest.slice(0, cut).trim());
     rest = rest.slice(cut).trim();
   }
 
   if (rest) chunks.push(rest);
+
   return chunks;
 }
 
 async function translateChunk(value, language) {
-  const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" +
-    encodeURIComponent(language) + "&tl=de&dt=t&q=" + encodeURIComponent(value);
+  const url =
+    "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" +
+    encodeURIComponent(language) +
+    "&tl=de&dt=t&q=" +
+    encodeURIComponent(value);
 
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(8000)
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
 
       const data = await response.json();
+
       const translated = Array.isArray(data?.[0])
         ? data[0].map(part => part?.[0] || "").join("")
         : "";
 
-      if (translated.trim()) return clean(translated);
+      if (translated.trim()) {
+        return clean(translated);
+      }
     } catch (error) {
-      if (attempt === 1) console.error("Übersetzung:", error.message);
+      if (attempt === 1) {
+        console.error("Übersetzung:", error.message);
+      }
     }
   }
 
@@ -593,6 +756,7 @@ async function translateChunk(value, language) {
 
 async function translateText(value, language) {
   const original = clean(value);
+
   if (!original || !language) return original;
 
   const chunks = splitText(original);
@@ -605,47 +769,68 @@ async function translateText(value, language) {
   return translated.join(" ").trim() || original;
 }
 
+/* HAUPT-API */
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=600");
   res.setHeader("Access-Control-Allow-Origin", "*");
 
   if (req.method !== "GET") {
-    return res.status(405).json({ error: "Methode nicht erlaubt" });
+    return res.status(405).json({
+      error: "Methode nicht erlaubt"
+    });
   }
 
   try {
     const feedResults = await Promise.all(FEEDS.map(fetchFeed));
+
     let items = removeDuplicates(feedResults.flat());
 
-    items.sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
+    items.sort((a, b) =>
+      (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0)
+    );
 
     await enrichAndDeduplicateImages(items);
 
-    const finalItems = await processWithLimit(items, 5, async item => {
-      const [title, description] = await Promise.all([
-        translateText(item.title, item.language),
-        translateText(item.description, item.language)
-      ]);
+    // Fehlende Bilder automatisch im Internet suchen
+    await addCommonsFallbackImages(items);
 
-      return {
-        title,
-        description: limit(description),
-        link: item.link,
-        date: item.date,
-        image: item.image || "",
-        videoUrl: item.videoUrl || "",
-        videoType: item.videoType || "",
-        source: item.source,
-        category: item.category
-      };
-    });
+    const finalItems = await processWithLimit(
+      items,
+      5,
+      async item => {
+        const [title, description] = await Promise.all([
+          translateText(item.title, item.language),
+          translateText(item.description, item.language)
+        ]);
+
+        return {
+          title,
+          description: limit(description),
+          link: item.link,
+          date: item.date,
+          image: item.image || "",
+          imageCredit: item.imageCredit || "",
+          imageLicense: item.imageLicense || "",
+          imagePage: item.imagePage || "",
+          videoUrl: item.videoUrl || "",
+          videoType: item.videoType || "",
+          source: item.source,
+          category: item.category
+        };
+      }
+    );
 
     return res.status(200).json({
       updated: new Date().toISOString(),
       items: finalItems.filter(Boolean)
     });
+
   } catch (error) {
     console.error("API-Fehler:", error);
-    return res.status(500).json({ error: "Nachrichten konnten nicht geladen werden" });
+
+    return res.status(500).json({
+      error: "Nachrichten konnten nicht geladen werden"
+    });
   }
 }
