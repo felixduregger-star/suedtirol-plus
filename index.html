@@ -525,248 +525,129 @@ let lastVisit=Number(localStorage.getItem("suedtirol_last_visit")||Date.now());
 /* BILDER-SUCHE */
 const IMAGE_CACHE_KEY="suedtirol_news_image_cache_v2";
 let imageCache={};
-try{
- const storedImages=JSON.parse(localStorage.getItem(IMAGE_CACHE_KEY)||"{}");
- if(storedImages&&typeof storedImages==="object"&&!Array.isArray(storedImages))imageCache=storedImages;
-}catch{}
+try{imageCache=JSON.parse(localStorage.getItem(IMAGE_CACHE_KEY)||"{}")}catch{}
 let imageSearchRunning=new Set();
 let usedFallbackImages=new Set();
-let failedNewsImages=new Set();
 
-function getItemImage(item){
- return safeUrl(item?.image||item?.imageUrl||item?.image_url||item?.thumbnail||"");
-}
-function newsImageKey(value){
- try{
-  const url=new URL(value);
-  return (url.hostname+url.pathname).toLowerCase();
- }catch{return String(value||"").toLowerCase()}
-}
-function saveImageCache(){
- try{localStorage.setItem(IMAGE_CACHE_KEY,JSON.stringify(imageCache))}catch{}
-}
-function prepareNewsImagePool(){
- const used=new Set();
- const activeIds=new Set(allNews.map(getId));
+const defaults={
+ theme:"light",font:"normal",compact:false,animations:true,sort:"newest",
+ refresh:"15",hideRead:false,showSuedtirol:true,showItaly:true,
+ showWorld:true,showSport:true,notifications:false
+};
 
- for(const item of allNews){
-  const url=getItemImage(item);
-  if(!url)continue;
-  const key=newsImageKey(url);
-  if(used.has(key)){
-   ["image","imageUrl","image_url","thumbnail"].forEach(prop=>{if(prop in item)item[prop]=""});
-  }else{
-   used.add(key);
-  }
+function saveSetting(key,value){
+ settings[key]=value;
+ localStorage.setItem("suedtirol_settings",JSON.stringify(settings));
+}
+function toast(message){
+ const el=document.getElementById("toast");
+ el.textContent=message;el.style.display="block";
+ clearTimeout(window.toastTimer);
+ window.toastTimer=setTimeout(()=>el.style.display="none",2500);
+}
+function shuffleArray(array){
+ const result=[...array];
+ for(let i=result.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [result[i],result[j]]=[result[j],result[i]];
  }
-
- for(const id of Object.keys(imageCache)){
-  const item=allNews.find(entry=>getId(entry)===id);
-  if(!activeIds.has(id)||!item||getItemImage(item)){
-   delete imageCache[id];
-   continue;
-  }
-  const key=newsImageKey(imageCache[id]);
-  if(!key||used.has(key)||failedNewsImages.has(key)){
-   delete imageCache[id];
-   continue;
-  }
-  used.add(key);
- }
-
- usedFallbackImages=used;
- saveImageCache();
-}
-function imageSearchTerms(item){
- const stop=new Set([
-  "aber","alle","als","also","am","an","and","auch","auf","aus","bei","beim",
-  "bereits","bis","da","das","dass","dem","den","der","des","die","dieser",
-  "doch","durch","ein","eine","einem","einen","einer","eines","er","es","für",
-  "gegen","hat","haben","heute","im","in","ist","it","la","le","les","mit",
-  "nach","neue","neuen","nicht","noch","oder","per","sich","sono","the","und",
-  "un","una","uno","von","vor","war","werden","wie","wird","zu","zum","zur"
- ]);
- const words=value=>[...new Set(cleanText(value||"")
-  .toLowerCase()
-  .replace(/https?:\/\/\S+/g," ")
-  .replace(/[^\p{L}\p{N}\s-]/gu," ")
-  .split(/\s+/)
-  .filter(word=>word.length>2&&!stop.has(word)))];
-
- const titleWords=words(item.title);
- const descriptionWords=words(cleanText(item.description||"").slice(0,220))
-  .filter(word=>!titleWords.includes(word));
- const category=categoryOf(item);
- const region=category==="suedtirol"?"South Tyrol Alto Adige":
-  category==="italien"?"Italy":"";
- const queries=[];
-
- if(titleWords.length>=2)queries.push(titleWords.slice(0,5).join(" "));
- if(titleWords.length>=3)queries.push(titleWords.slice(0,3).join(" "));
- if(titleWords.length>=2&&region)queries.push(titleWords.slice(0,3).join(" ")+" "+region);
- if(descriptionWords.length>=3)queries.push(descriptionWords.slice(0,4).join(" "));
- if(titleWords.length<2&&descriptionWords.length>=2)queries.push(descriptionWords.slice(0,5).join(" "));
-
- return [...new Set(queries.map(value=>value.trim()).filter(value=>value.length>=6))].slice(0,4);
+ return result;
 }
 async function searchCommonsImages(search){
- try{
-  const params=new URLSearchParams({
-   action:"query",
-   generator:"search",
-   gsrnamespace:"6",
-   gsrsearch:search+" filetype:bitmap",
-   gsrlimit:"20",
-   prop:"imageinfo",
-   iiprop:"url|mime|size",
-   iiurlwidth:"1200",
-   format:"json",
-   origin:"*"
-  });
-  const response=await fetch("https://commons.wikimedia.org/w/api.php?"+params.toString());
-  if(!response.ok)return [];
-
-  const data=await response.json();
-  const pages=Object.values(data?.query?.pages||{});
-  const results=[];
-
-  for(const page of pages){
-   const info=page.imageinfo?.[0];
-   if(!info)continue;
-
-   const imageUrl=safeUrl(info.thumburl||info.url);
-   if(!imageUrl)continue;
-
-   const mime=String(info.mime||"").toLowerCase();
-   if(mime&&!mime.startsWith("image/"))continue;
-   if(mime==="image/svg+xml"||/\.svg(?:[?#]|$)/i.test(imageUrl))continue;
-   if(!mime&&!/\.(jpe?g|png|webp|gif)(?:[?#]|$)/i.test(imageUrl))continue;
-
-   const width=Number(info.thumbwidth||info.width||0);
-   const height=Number(info.thumbheight||info.height||0);
-   if(width&&height&&(width<300||height<180))continue;
-
-   const fileTitle=cleanText(page.title||"").toLowerCase();
-   if(["logo","icon","flag","map","coat of arms","wikipedia","symbol","emblem"].some(word=>fileTitle.includes(word)))continue;
-
-   results.push({url:imageUrl,title:fileTitle,width,height});
-  }
-
-  return results;
- }catch(error){
-  console.warn("Wikimedia-Bildersuche:",error);
-  return [];
- }
+ const url="https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch="+encodeURIComponent(search+" filetype:bitmap")+"&gsrlimit=15&prop=imageinfo&iiprop=url|mime&iiurlwidth=1200&format=json&origin=*";
+ const response=await fetch(url);
+ if(!response.ok)throw new Error("Bildersuche fehlgeschlagen");
+ const data=await response.json();
+ return Object.values(data.query?.pages||{})
+  .map(page=>({
+   url:page.imageinfo?.[0]?.thumburl||page.imageinfo?.[0]?.url||"",
+   mime:page.imageinfo?.[0]?.mime||"",
+   title:page.title||""
+  }))
+  .filter(x=>x.url&&x.mime.startsWith("image/"));
 }
-async function findNewsImage(item,force=false){
+function imageSearchTerms(item){
+ const title=cleanText(item.title||"");
+ const category=categoryOf(item);
+ const extra={
+  suedtirol:"South Tyrol Alto Adige",
+  italien:"Italy Italia",
+  welt:"international news",
+  sport:"sports"
+ }[category]||"";
+ return (title+" "+extra).trim().slice(0,180);
+}
+async function findNewsImage(item){
  const id=getId(item);
  if(!id)return "";
-
- const cached=safeUrl(imageCache[id]||"");
- if(!force&&cached&&!failedNewsImages.has(newsImageKey(cached)))return cached;
+ if(imageCache[id])return imageCache[id];
  if(imageSearchRunning.has(id))return "";
-
  imageSearchRunning.add(id);
- try{
-  const queries=imageSearchTerms(item);
-  for(const query of queries){
-   const results=await searchCommonsImages(query);
-   for(const result of results){
-    const key=newsImageKey(result.url);
-    if(!key||failedNewsImages.has(key)||usedFallbackImages.has(key))continue;
 
-    usedFallbackImages.add(key);
-    imageCache[id]=result.url;
-    saveImageCache();
-    return result.url;
-   }
+ try{
+  const terms=imageSearchTerms(item);
+  if(!terms)return "";
+
+  let results=await searchCommonsImages(terms);
+
+  /* Falls die exakte Suche nichts liefert, etwas allgemeiner suchen. */
+  if(!results.length){
+   const words=terms.split(/\s+/).filter(w=>w.length>3).slice(0,5).join(" ");
+   if(words)results=await searchCommonsImages(words);
+  }
+
+  /* Möglichst ein anderes Bild für jede Nachricht verwenden. */
+  let chosen=results.find(x=>!usedFallbackImages.has(x.url));
+  if(!chosen&&results.length)chosen=results[0];
+
+  if(chosen){
+   usedFallbackImages.add(chosen.url);
+   imageCache[id]=chosen.url;
+   try{
+    localStorage.setItem(IMAGE_CACHE_KEY,JSON.stringify(imageCache));
+   }catch{}
+   return chosen.url;
   }
  }catch(error){
-  console.warn("Ersatzbild konnte nicht gefunden werden:",error);
+  console.warn("Zusätzliches Nachrichtenbild konnte nicht gefunden werden:",error);
  }finally{
   imageSearchRunning.delete(id);
  }
  return "";
 }
-function markNewsImageFailed(imageUrl,item){
- const key=newsImageKey(imageUrl);
- if(key){
-  failedNewsImages.add(key);
-  usedFallbackImages.delete(key);
- }
- const id=item?getId(item):"";
- if(id){
-  if(imageCache[id]&&newsImageKey(imageCache[id])===key)delete imageCache[id];
-  ["image","imageUrl","image_url","thumbnail"].forEach(prop=>{
-   if(item[prop]&&newsImageKey(item[prop])===key)item[prop]="";
-  });
- }
- saveImageCache();
-}
-function createNewsImage(url,item){
- const image=document.createElement("img");
- image.src=url;
- image.alt="";
- image.loading="lazy";
- image.dataset.newsId=encodeURIComponent(getId(item));
- image.onerror=()=>handleNewsImageError(image);
- return image;
-}
-function handleNewsImageError(image){
- const encodedId=image?.dataset?.newsId||"";
- let id="";
- try{id=decodeURIComponent(encodedId)}catch{}
- const item=allNews.find(entry=>getId(entry)===id);
- markNewsImageFailed(image?.currentSrc||image?.src||"",item);
-
- const placeholder=makePlaceholderElement();
- if(item){
-  placeholder.dataset.fallbackId=getId(item);
-  image.replaceWith(placeholder);
-  findNewsImage(item,true).then(url=>{
-   if(!url){
-    const note=placeholder.querySelector("small");
-    if(note)note.textContent="Kein passendes Bild gefunden";
-    return;
-   }
-   if(!placeholder.isConnected)return;
-   item.image=url;
-   placeholder.replaceWith(createNewsImage(url,item));
-  });
- }else if(image){
-  image.replaceWith(placeholder);
- }
-}
 async function loadMissingNewsImages(){
- const missing=allNews.filter(item=>!getItemImage(item));
+ const missing=allNews.filter(item=>
+  !safeUrl(item.image||item.imageUrl||item.image_url||item.thumbnail||"")
+ );
  let index=0;
  const workers=Array.from({length:3},async()=>{
   while(index<missing.length){
    const item=missing[index++];
    const id=getId(item);
    if(!id)continue;
-
    const url=await findNewsImage(item);
-   if(!url){
-    document.querySelectorAll(".image-placeholder[data-fallback-id]").forEach(placeholder=>{
-     if(placeholder.dataset.fallbackId===id){
-      const note=placeholder.querySelector("small");
-      if(note)note.textContent="Kein passendes Bild gefunden";
-     }
-    });
-    continue;
+   if(!url)continue;
+
+   /* Artikelobjekt ergänzen, ohne vorhandene Bilder zu überschreiben. */
+   if(!safeUrl(item.image||item.imageUrl||item.image_url||item.thumbnail||"")){
+    item.image=url;
    }
 
-   if(!getItemImage(item))item.image=url;
-
+   /* Bild in der bereits sichtbaren Karte einsetzen. */
    document.querySelectorAll(".image-placeholder[data-fallback-id]").forEach(placeholder=>{
     if(placeholder.dataset.fallbackId!==id)return;
-    placeholder.replaceWith(createNewsImage(url,item));
+    const img=document.createElement("img");
+    img.src=url;
+    img.alt="";
+    img.loading="lazy";
+    img.onerror=()=>{img.replaceWith(makePlaceholderElement())};
+    placeholder.replaceWith(img);
    });
 
+   /* Auch ein gerade geöffneter Artikel erhält das Bild. */
    const detail=document.getElementById("detailImage");
    if(articleIsOpen&&document.getElementById("detailTitle").textContent===cleanText(item.title)){
-    detail.onerror=()=>recoverDetailImage(detail,item);
+    detail.onerror=()=>{detail.style.display="none"};
     detail.src=url;
     detail.style.display="block";
    }
@@ -777,25 +658,8 @@ async function loadMissingNewsImages(){
 function makePlaceholderElement(){
  const div=document.createElement("div");
  div.className="image-placeholder";
- const icon=document.createElement("b");
- icon.textContent="🏔";
- const label=document.createElement("span");
- label.textContent="SÜDTIROL+";
- const note=document.createElement("small");
- note.textContent="Bild wird erneut gesucht ...";
- div.append(icon,label,note);
+ div.innerHTML="<b>🏔</b><span>SÜDTIROL+</span>";
  return div;
-}
-function recoverDetailImage(image,item){
- markNewsImageFailed(image.currentSrc||image.src||"",item);
- image.style.display="none";
- findNewsImage(item,true).then(found=>{
-  if(!found||!articleIsOpen||document.getElementById("detailTitle").textContent!==cleanText(item.title))return;
-  item.image=found;
-  image.onerror=()=>recoverDetailImage(image,item);
-  image.src=found;
-  image.style.display="block";
- });
 }
 
 /* HEADER-BILDER */
@@ -934,13 +798,15 @@ function escapeHTML(str){
 }
 function imagePlaceholder(item){
  const id=escapeHTML(getId(item));
- return '<div class="image-placeholder" data-fallback-id="'+id+'"><b>🏔</b><span>SÜDTIROL+</span><small>Bild wird gesucht ...</small></div>';
+ return `<div class="image-placeholder" data-fallback-id="${id}">
+  <b>🏔</b><span>SÜDTIROL+</span><small>Bild wird gesucht ...</small>
+ </div>`;
 }
 function imageMarkup(item){
- const image=getItemImage(item);
+ const image=safeUrl(item.image||item.imageUrl||item.image_url||item.thumbnail||"");
  if(!image)return imagePlaceholder(item);
- const id=escapeHTML(encodeURIComponent(getId(item)));
- return '<img src="'+escapeHTML(image)+'" data-news-id="'+id+'" alt="" loading="lazy" onerror="handleNewsImageError(this)">';
+ return `<img src="${escapeHTML(image)}" alt="" loading="lazy"
+ onerror="this.replaceWith(makePlaceholderElement())">`;
 }
 function createCard(item){
  const id=encodeURIComponent(getId(item));
@@ -1059,8 +925,7 @@ function openArticle(encodedId){
 
  const image=document.getElementById("detailImage");
  const src=safeUrl(item.image||item.imageUrl||item.image_url||item.thumbnail||"");
- image.dataset.newsId=encodeURIComponent(getId(item));
- image.onerror=()=>recoverDetailImage(image,item);
+ image.onerror=()=>{image.style.display="none";image.removeAttribute("src")};
  image.style.display=src?"block":"none";
  if(src)image.src=src;else image.removeAttribute("src");
 
@@ -1195,7 +1060,6 @@ async function loadNews(force=false){
   const items=Array.isArray(data)?data:(data.items||[]);
   const oldIds=new Set(allNews.map(getId));
   allNews=items;
-  prepareNewsImagePool();
 
   if(settings.notifications&&"Notification"in window&&Notification.permission==="granted"){
    const fresh=allNews.find(x=>!oldIds.has(getId(x)));
