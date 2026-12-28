@@ -62,7 +62,7 @@ export default async function handler(req,res){
    }).filter(x=>x.text.length>55&&x.score>=0.12);
   }catch(error){console.error("Internationale Suche:",gl,error.message);return [];}
  }
- const [internationalResults,pageTextRaw]=await Promise.all([
+ const [internationalResults,pageText]=await Promise.all([
   Promise.all(locales.map(searchLocale)),
   fetchPageText(link)
  ]);
@@ -76,7 +76,13 @@ export default async function handler(req,res){
  }
  const unique=[...new Set(pieces)].slice(0,20);
  if(!unique.length){
-  return res.status(200).json({report:description||"Zu dieser Nachricht sind momentan keine ausreichenden Informationen verfügbar. Der vollständige Originalbericht kann über den Link außerhalb des Textes geöffnet werden.",researchCount:0});
+  const base=description.length>35?description:
+   "Im Mittelpunkt dieser Nachricht steht: "+title+". "+
+   "Die verfügbaren Nachrichtendienste liefern dazu derzeit nur begrenzte Einzelheiten. "+
+   "Deshalb werden hier keine zusätzlichen Angaben zu Hintergründen, Zahlen oder möglichen Folgen behauptet. "+
+   "Sobald weitere bestätigte Informationen verfügbar sind, kann der Bericht ergänzt werden.";
+  const fallback=sentenceBlocks(base).join("\\n\\n");
+  return res.status(200).json({report:fallback,researchCount:0,ai:false});
  }
  // Die Fakten werden in eigenen, neutralen Absätzen zusammengeführt. Keine Quellennamen oder Links werden im Bericht ausgegeben.
  const paragraphs=[];
