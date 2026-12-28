@@ -953,11 +953,14 @@ function categoryOf(item){
  if(s.includes("tagesschau")||s.includes("orf"))return "welt";
  return "welt";
 }
+function needsNewsResearch(item){
+ const raw=cleanText(item.description||item.summary||item.content||item.contentSnippet||"");
+ return !item._researchComplete&&(raw.length<550||/Weitere bestätigte Informationen|keine ausreichenden Informationen|bericht konnte nicht erstellt/i.test(raw));
+}
 function getDescription(item){
  const raw=cleanText(item.description||item.summary||"");
- return raw&&!/^[-–—•|\\s]+$/.test(raw)
-  ? raw
-  : "Der ausführliche Nachrichtenbericht wird recherchiert …";
+ if(needsNewsResearch(item))return "Der ausführliche Nachrichtenbericht wird recherchiert …";
+ return raw&&!/^[-–—•|\\s]+$/.test(raw)?raw:"Zu dieser Meldung konnten keine ausreichenden überprüfbaren Informationen gefunden werden.";
 }
 function getDate(item){
  const d=new Date(item.date||"");
@@ -1219,7 +1222,7 @@ async function researchMissingReports(){
  try{
   let pending=allNews.filter(item=>{
    const id=getId(item);
-   return id&&!cleanText(item.description||item.summary||"")&&!reportRequests.has(id);
+   return id&&needsNewsResearch(item)&&!reportRequests.has(id);
   });
   while(pending.length){
    let cursor=0;
@@ -1235,12 +1238,15 @@ async function researchMissingReports(){
       const report=cleanText(data.report||"");
       if(response.ok&&report.length>80&&!/^[-–—•|\\s]+$/.test(report)){
        item.description=report;
+       item._researchComplete=true;
       }else{
        item.description="Zu dieser Meldung konnten trotz weiterer Suche keine ausreichenden überprüfbaren Informationen abgerufen werden. Deshalb wird kein Bericht mit erfundenen Einzelheiten angezeigt.";
+       item._researchComplete=true;
       }
      }catch(error){
       console.error("Automatische Nachrichtenrecherche:",error);
       item.description="Die Recherche zu dieser Meldung ist momentan fehlgeschlagen. Bitte später erneut aktualisieren.";
+      item._researchComplete=true;
      }
      if(allNews.some(current=>getId(current)===id))renderNews();
     }
@@ -1248,7 +1254,7 @@ async function researchMissingReports(){
    await Promise.all(Array.from({length:3},()=>worker()));
    pending=allNews.filter(item=>{
     const id=getId(item);
-    return id&&!cleanText(item.description||item.summary||"")&&!reportRequests.has(id);
+    return id&&needsNewsResearch(item)&&!reportRequests.has(id);
    });
   }
  }finally{reportQueueRunning=false;}
