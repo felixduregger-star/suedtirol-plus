@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -261,6 +262,32 @@ main{
 }
 .share-button:hover{border-color:var(--green2)}
 
+/* QUELLEN DER KI-RECHERCHE */
+.ai-sources{
+ max-width:900px;
+ margin:35px 0 10px;
+ padding:22px;
+ background:var(--surface2);
+ border:1px solid var(--line);
+ border-radius:17px;
+}
+.ai-sources h3{
+ margin:0 0 14px;
+ font-size:17px;
+}
+.ai-sources a{
+ display:block;
+ color:var(--green2);
+ font-size:13px;
+ line-height:1.6;
+ padding:9px 0;
+ border-bottom:1px solid var(--line);
+ overflow-wrap:anywhere;
+ text-decoration:none;
+}
+.ai-sources a:last-child{border-bottom:0}
+.ai-sources a:hover{text-decoration:underline}
+
 /* EINSTELLUNGEN */
 footer{text-align:center;color:var(--muted);font-size:11px;padding:35px 20px 45px;letter-spacing:.3px}
 .overlay{
@@ -295,17 +322,9 @@ body.no-animations *,body.no-animations *:before,body.no-animations *:after{tran
 
 /* FELIX – DAS KLEINE FEHLER-MONSTER */
 #monsterButton{
- position:fixed;
- right:0;
- bottom:18px;
- z-index:60;
- width:125px;
- height:145px;
- padding:0;
- border:0;
- background:transparent;
- box-shadow:none;
- cursor:pointer;
+ position:fixed;right:0;bottom:18px;z-index:60;
+ width:125px;height:145px;padding:0;border:0;
+ background:transparent;box-shadow:none;cursor:pointer;
  transform:translateX(65px);
  animation:felixPeek 5s ease-in-out infinite;
  transition:transform .4s ease;
@@ -315,18 +334,11 @@ body.no-animations *,body.no-animations *:before,body.no-animations *:after{tran
  25%,55%{transform:translateX(25px) rotate(-3deg)}
  65%{transform:translateX(32px) rotate(2deg)}
 }
-#monsterButton:hover,
-#monsterButton:focus-visible{
- animation:none;
- transform:translateX(0) scale(1.06);
- outline:none;
+#monsterButton:hover,#monsterButton:focus-visible{
+ animation:none;transform:translateX(0) scale(1.06);outline:none;
 }
 .monster-creature{
- position:absolute;
- right:5px;
- bottom:0;
- width:105px;
- height:112px;
+ position:absolute;right:5px;bottom:0;width:105px;height:112px;
  border-radius:48% 48% 42% 42%;
  background:linear-gradient(145deg,#c8f3a5 0%,#8bd17e 48%,#55a969 100%);
  border:3px solid #4d9b5b;
@@ -338,129 +350,68 @@ body.no-animations *,body.no-animations *:before,body.no-animations *:after{tran
  50%{transform:translateY(-6px) rotate(2deg)}
 }
 .monster-horn{
- position:absolute;
- top:-15px;
- width:25px;
- height:30px;
+ position:absolute;top:-15px;width:25px;height:30px;
  background:linear-gradient(145deg,#b7e99a,#65b66e);
- border:3px solid #4d9b5b;
- border-radius:80% 15% 65% 20%;
+ border:3px solid #4d9b5b;border-radius:80% 15% 65% 20%;
 }
 .monster-horn.left{left:10px;transform:rotate(-25deg)}
 .monster-horn.right{right:10px;transform:rotate(25deg) scaleX(-1)}
 .monster-eye{
- position:absolute;
- top:34px;
- width:28px;
- height:33px;
- background:white;
- border-radius:50%;
- border:2px solid #34774a;
+ position:absolute;top:34px;width:28px;height:33px;
+ background:white;border-radius:50%;border:2px solid #34774a;
  box-shadow:inset 0 -3px 0 #d9e8d5;
  animation:felixBlink 5s infinite;
 }
 .monster-eye.left{left:21px}
 .monster-eye.right{right:21px}
 .monster-eye:after{
- content:"";
- position:absolute;
- width:11px;
- height:15px;
- background:#203b2c;
- border-radius:50%;
- left:8px;
- top:9px;
+ content:"";position:absolute;width:11px;height:15px;
+ background:#203b2c;border-radius:50%;left:8px;top:9px;
 }
 .monster-eye:before{
- content:"";
- position:absolute;
- width:5px;
- height:5px;
- background:white;
- border-radius:50%;
- z-index:2;
- left:10px;
- top:10px;
+ content:"";position:absolute;width:5px;height:5px;
+ background:white;border-radius:50%;z-index:2;left:10px;top:10px;
 }
 @keyframes felixBlink{
  0%,42%,46%,100%{transform:scaleY(1)}
  44%{transform:scaleY(.08)}
 }
 .monster-mouth{
- position:absolute;
- left:43px;
- top:73px;
- width:20px;
- height:12px;
- border-bottom:3px solid #28623e;
- border-radius:50%;
+ position:absolute;left:43px;top:73px;width:20px;height:12px;
+ border-bottom:3px solid #28623e;border-radius:50%;
 }
 .monster-cheek{
- position:absolute;
- top:68px;
- width:13px;
- height:8px;
- background:#f49a91;
- border-radius:50%;
- opacity:.8;
+ position:absolute;top:68px;width:13px;height:8px;
+ background:#f49a91;border-radius:50%;opacity:.8;
 }
 .monster-cheek.left{left:12px}
 .monster-cheek.right{right:12px}
 .monster-foot{
- position:absolute;
- bottom:-8px;
- width:30px;
- height:17px;
- background:#62ad70;
- border:2px solid #4d9b5b;
- border-radius:50%;
+ position:absolute;bottom:-8px;width:30px;height:17px;
+ background:#62ad70;border:2px solid #4d9b5b;border-radius:50%;
 }
 .monster-foot.left{left:15px}
 .monster-foot.right{right:15px}
 .monster-speech{
- position:absolute;
- right:95px;
- bottom:92px;
- width:245px;
- padding:13px 16px;
- background:white;
- color:#263b2d;
- border:2px solid #a8d69c;
- border-radius:17px;
- box-shadow:0 7px 25px #173e2c25;
- font-size:13px;
- font-weight:750;
- line-height:1.5;
- text-align:left;
- opacity:0;
- visibility:hidden;
- transform:translateY(8px) scale(.95);
- transform-origin:bottom right;
+ position:absolute;right:95px;bottom:92px;width:245px;
+ padding:13px 16px;background:white;color:#263b2d;
+ border:2px solid #a8d69c;border-radius:17px;
+ box-shadow:0 7px 25px #173e2c25;font-size:13px;font-weight:750;
+ line-height:1.5;text-align:left;opacity:0;visibility:hidden;
+ transform:translateY(8px) scale(.95);transform-origin:bottom right;
  transition:opacity .3s ease,transform .3s ease,visibility .3s;
  pointer-events:none;
 }
 .monster-speech:after{
- content:"";
- position:absolute;
- right:17px;
- bottom:-11px;
- width:18px;
- height:18px;
- background:white;
- border-right:2px solid #a8d69c;
- border-bottom:2px solid #a8d69c;
+ content:"";position:absolute;right:17px;bottom:-11px;
+ width:18px;height:18px;background:white;
+ border-right:2px solid #a8d69c;border-bottom:2px solid #a8d69c;
  transform:rotate(45deg);
 }
-#monsterButton.show-speech .monster-speech{
- opacity:1;
- visibility:visible;
- transform:translateY(0) scale(1);
-}
+#monsterButton.show-speech .monster-speech,
 #monsterButton:hover .monster-speech,
 #monsterButton:focus-visible .monster-speech{
- opacity:1;
- visibility:visible;
- transform:translateY(0) scale(1);
+ opacity:1;visibility:visible;transform:translateY(0) scale(1);
 }
 
 /* PROBLEMMELDUNG */
@@ -524,22 +475,15 @@ body.no-animations *,body.no-animations *:before,body.no-animations *:after{tran
  .detail-text{font-size:15px}
  .drawer{padding:19px}
  #monsterButton{
-  width:112px;
-  height:125px;
-  bottom:14px;
-  transform:translateX(61px);
-  animation-name:felixPeekMobile;
+  width:112px;height:125px;bottom:14px;
+  transform:translateX(61px);animation-name:felixPeekMobile;
  }
  @keyframes felixPeekMobile{
   0%,100%{transform:translateX(61px)}
   25%,55%{transform:translateX(24px) rotate(-3deg)}
   65%{transform:translateX(30px) rotate(2deg)}
  }
- .monster-creature{
-  width:91px;
-  height:99px;
-  right:4px;
- }
+ .monster-creature{width:91px;height:99px;right:4px}
  .monster-eye{top:29px;width:25px;height:30px}
  .monster-eye.left{left:18px}
  .monster-eye.right{right:18px}
@@ -548,10 +492,8 @@ body.no-animations *,body.no-animations *:before,body.no-animations *:after{tran
  .monster-mouth{left:37px;top:66px}
  .monster-cheek{top:62px}
  .monster-speech{
-  right:82px;
-  bottom:83px;
-  width:min(235px,calc(100vw - 115px));
-  font-size:12px;
+  right:82px;bottom:83px;
+  width:min(235px,calc(100vw - 115px));font-size:12px;
  }
  .report-box{padding:20px}
 }
@@ -1154,42 +1096,138 @@ function videoMarkup(item){
  return "";
 }
 
-function openArticle(encodedId){
+/* NEU: AUSFÜHRLICHE KI-RECHERCHE BEIM ÖFFNEN */
+async function openArticle(encodedId){
  const id=decodeURIComponent(encodedId);
  const item=allNews.find(x=>getId(x)===id);
  if(!item)return;
+
  if(!articleIsOpen){
   savedHomeScrollY=window.scrollY;
   savedHomeView=currentView;
   savedHomeSearch=document.getElementById("searchInput").value;
  }
+
  articleIsOpen=true;
  currentArticle=item;
  markRead(item);
+
  document.getElementById("homeView").style.display="none";
  document.getElementById("detail").style.display="block";
- document.getElementById("detailMeta").textContent=(item.source||"Nachrichten")+" · "+getDate(item);
+
+ document.getElementById("detailMeta").textContent=
+  (item.source||"Nachrichten")+" · "+getDate(item);
+
  document.getElementById("detailTitle").textContent=cleanText(item.title);
- document.getElementById("detailText").textContent=getDescription(item);
+
+ const detailText=document.getElementById("detailText");
+ detailText.textContent=
+  "SÜDTIROL+ recherchiert weitere Informationen und erstellt deinen ausführlichen Bericht. Das kann einen Moment dauern ...";
+
+ const oldSources=document.getElementById("aiSources");
+ if(oldSources)oldSources.remove();
+
  const image=document.getElementById("detailImage");
  const src=safeUrl(item.image||item.imageUrl||item.image_url||item.thumbnail||"");
- image.onerror=()=>{image.style.display="none";image.removeAttribute("src")};
+
+ image.onerror=()=>{
+  image.style.display="none";
+  image.removeAttribute("src");
+ };
  image.style.display=src?"block":"none";
- if(src)image.src=src;else image.removeAttribute("src");
+ if(src)image.src=src;
+ else image.removeAttribute("src");
+
  document.getElementById("videoArea").innerHTML=videoMarkup(item);
+
  const link=document.getElementById("detailLink");
  const url=safeUrl(item.link);
  link.href=url||"#";
  link.style.display=url?"inline-block":"none";
+
  window.scrollTo({top:0,behavior:"instant"});
+
+ /* KI-Bericht nur für den tatsächlich geöffneten Artikel laden */
+ try{
+  const response=await fetch("/api/long-article",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    title:item.title,
+    source:item.source,
+    link:item.link,
+    description:item.description||item.summary||""
+   })
+  });
+
+  const data=await response.json();
+
+  if(!response.ok){
+   throw new Error(data.error||"Der Bericht konnte nicht erstellt werden.");
+  }
+
+  /* Verhindert, dass ein später geladener Bericht einen anderen Artikel überschreibt */
+  if(!articleIsOpen||!currentArticle||getId(currentArticle)!==id)return;
+
+  if(!data.report){
+   throw new Error("Es wurde kein Bericht zurückgegeben.");
+  }
+
+  detailText.textContent=data.report;
+
+  /* Quellen der Recherche anzeigen */
+  if(Array.isArray(data.sources)&&data.sources.length){
+   const sourceBox=document.createElement("div");
+   sourceBox.id="aiSources";
+   sourceBox.className="ai-sources";
+
+   const heading=document.createElement("h3");
+   heading.textContent="Weitere verwendete Quellen";
+   sourceBox.appendChild(heading);
+
+   data.sources.forEach(source=>{
+    try{
+     const parsed=new URL(source.url);
+     if(!["http:","https:"].includes(parsed.protocol))return;
+
+     const a=document.createElement("a");
+     a.href=parsed.href;
+     a.target="_blank";
+     a.rel="noopener noreferrer";
+     a.textContent=source.title||parsed.hostname;
+     sourceBox.appendChild(a);
+    }catch(error){}
+   });
+
+   if(sourceBox.children.length>1){
+    detailText.after(sourceBox);
+   }
+  }
+
+ }catch(error){
+  console.error("KI-Recherche:",error);
+
+  if(articleIsOpen&&currentArticle&&getId(currentArticle)===id){
+   detailText.textContent=
+    "Der ausführliche Bericht konnte gerade nicht erstellt werden.\n\n"+
+    "Mögliche Gründe:\n"+
+    "• Die KI-Recherche ist momentan nicht erreichbar.\n"+
+    "• Der API-Schlüssel fehlt oder ist ungültig.\n"+
+    "• Das Zeitlimit für die Recherche wurde überschritten.\n\n"+
+    "Du kannst den Originalbericht über den Link oben öffnen.";
+  }
+ }
+
  if(!src){
   findNewsImage(item).then(found=>{
    if(found&&articleIsOpen&&currentArticle&&getId(currentArticle)===id){
-    image.src=found;image.style.display="block";
+    image.src=found;
+    image.style.display="block";
    }
   });
  }
 }
+
 function showHome(){
  document.getElementById("detail").style.display="none";
  document.getElementById("homeView").style.display="block";
