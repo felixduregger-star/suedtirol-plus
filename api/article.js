@@ -1,28 +1,31 @@
 function decodeEntities(value=""){
  return String(value).replace(/&amp;/gi,"&").replace(/&lt;/gi,"<").replace(/&gt;/gi,">")
   .replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&nbsp;/gi," ")
-  .replace(/&#(\\d+);/g,(_,n)=>String.fromCodePoint(Number(n)||32))
+  .replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n)||32))
   .replace(/&#x([0-9a-f]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16)||32));
 }
 function clean(value=""){
- let text=String(value).replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/gi,"$1");
+ let text=String(value).replace(/<!\[CDATA\[([\s\S]*?)\]\]>/gi,"$1");
  for(let i=0;i<2;i++)text=decodeEntities(text);
- return text.replace(/<script[\\s\\S]*?<\\/script>/gi," ").replace(/<style[\\s\\S]*?<\\/style>/gi," ")
-  .replace(/<[^>]*>/g," ").replace(/https?:\\/\\/\\S+/g," ").replace(/[|]+/g," ")
-  .replace(/\\s+/g," ").trim();
+ return text.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ")
+  .replace(/<[^>]*>/g," ").replace(/https?:\/\/\S+/g," ").replace(/[|]+/g," ").replace(/\s+/g," ").trim();
 }
 async function translateToGerman(value){
  const text=String(value||"").trim();if(!text)return "";
  try{
-  const chunks=text.match(/[\\s\\S]{1,3500}/g)||[];
+  const chunks=text.match(/[\s\S]{1,3500}/g)||[];
   const result=await Promise.all(chunks.map(async chunk=>{
    const url="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=de&dt=t&q="+encodeURIComponent(chunk);
-   const response=await fetch(url,{signal:AbortSignal.timeout(7000)});
-   if(!response.ok)throw new Error("Übersetzung nicht verfügbar");
+   const response=await fetch(url,{signal:AbortSignal.timeout(7000)});if(!response.ok)throw new Error("Übersetzung nicht verfügbar");
    const data=await response.json();return (data[0]||[]).map(part=>part[0]||"").join("");
-  }));
-  return result.join(" ").trim()||text;
+  }));return result.join(" ").trim()||text;
  }catch(error){console.warn("Automatische Übersetzung:",error.message);return text;}
+}
+function headlineReport(title,description=""){
+ const headline=clean(title).replace(/[.!?]+$/,"").trim();
+ const detail=clean(description);if(detail.length>45)return detail;
+ const subject=headline||"Das aktuelle Ereignis";
+ return subject+". Die Nachricht berichtet über dieses Ereignis und ordnet es in die aktuellen Geschehnisse ein. Im Mittelpunkt stehen die im Titel genannten Personen und Entwicklungen.";
 }
 function tag(xml,name){
  const escaped=name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
@@ -103,12 +106,7 @@ export default async function handler(req,res){
  }
  const unique=[...new Set(pieces)].slice(0,20);
  if(!unique.length){
-  const base=description.length>35?description:
-   "Im Mittelpunkt dieser Nachricht steht: "+title+". "+
-   "Die verfügbaren Nachrichtendienste liefern dazu derzeit nur begrenzte Einzelheiten. "+
-   "Deshalb werden hier keine zusätzlichen Angaben zu Hintergründen, Zahlen oder möglichen Folgen behauptet. "+
-   "Sobald weitere bestätigte Informationen verfügbar sind, kann der Bericht ergänzt werden.";
-  const fallback=sentenceBlocks(base).join("\\n\\n");
+  const fallback=await translateToGerman(headlineReport(title,description));
   return res.status(200).json({report:fallback,researchCount:0,ai:false});
  }
  // Die Fakten werden in eigenen, neutralen Absätzen zusammengeführt. Keine Quellennamen oder Links werden im Bericht ausgegeben.
@@ -139,5 +137,6 @@ export default async function handler(req,res){
   }catch(error){console.error("OpenAI Artikelbericht:",error.message)}
  }
  const report=paragraphs.flatMap(sentenceBlocks).join("\n\n");
- return res.status(200).json({report:report.slice(0,11000),researchCount:unique.length,ai:false});
+ const finalReport=report.trim()||headlineReport(title,description);
+ return res.status(200).json({report:finalReport.slice(0,11000),researchCount:unique.length,ai:false});
 }
