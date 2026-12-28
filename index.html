@@ -433,7 +433,7 @@ async function load(force = false) {
 
   try {
     const r = await fetch(
-      '/api/news' + (force ? '?refresh=1' : ''),
+'/api/news' + (force ? '?refresh=1' : ''),
       { cache:'no-store' }
     );
 
