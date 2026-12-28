@@ -554,9 +554,9 @@ async function fetchArticleText(link) {
     });
     if (!response.ok) return "";
     const html = await response.text();
-    const articleMatch = html.match(/<(?:article|main)\\b[\\s\\S]*?<\\/(?:article|main)>/i);
+    const articleMatch = html.match(/<(?:article|main)\b[\s\S]*?<\/(?:article|main)>/i);
     const section = articleMatch ? articleMatch[0] : html;
-    const paragraphs = [...section.matchAll(/<p\\b[^>]*>([\\s\\S]*?)<\\/p>/gi)]
+    const paragraphs = [...section.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)]
       .map(match => clean(match[1]))
       .filter(text => text.length >= 65)
       .filter(text => !/cookie|datenschutz|newsletter|abonnieren|werbung|javascript|einwilligung/i.test(text));
