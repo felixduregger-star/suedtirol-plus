@@ -523,15 +523,39 @@ let savedHomeScrollY=0,savedHomeView="all",savedHomeSearch="",articleIsOpen=fals
 let lastVisit=Number(localStorage.getItem("suedtirol_last_visit")||Date.now());
 
 /* BILDER-SUCHE */
-const IMAGE_CACHE_KEY="suedtirol_news_image_cache_v3";
+const IMAGE_CACHE_KEY="suedtirol_news_image_cache_v2";
 let imageCache={};
 try{imageCache=JSON.parse(localStorage.getItem(IMAGE_CACHE_KEY)||"{}")}catch{}
 let imageSearchRunning=new Set();
 let usedFallbackImages=new Set();
 
+const defaults={
+ theme:"light",font:"normal",compact:false,animations:true,sort:"newest",
+ refresh:"15",hideRead:false,showSuedtirol:true,showItaly:true,
+ showWorld:true,showSport:true,notifications:false
+};
+
+function saveSetting(key,value){
+ settings[key]=value;
+ localStorage.setItem("suedtirol_settings",JSON.stringify(settings));
+}
+function toast(message){
+ const el=document.getElementById("toast");
+ el.textContent=message;el.style.display="block";
+ clearTimeout(window.toastTimer);
+ window.toastTimer=setTimeout(()=>el.style.display="none",2500);
+}
+function shuffleArray(array){
+ const result=[...array];
+ for(let i=result.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [result[i],result[j]]=[result[j],result[i]];
+ }
+ return result;
+}
 async function searchCommonsImages(search){
- const url="https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch="+encodeURIComponent(search+" filetype:bitmap")+"&gsrlimit=25&prop=imageinfo&iiprop=url|mime&iiurlwidth=1200&format=json&origin=*";
- const response=await fetch(url,{signal:AbortSignal.timeout(7000)});
+ const url="https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch="+encodeURIComponent(search+" filetype:bitmap")+"&gsrlimit=15&prop=imageinfo&iiprop=url|mime&iiurlwidth=1200&format=json&origin=*";
+ const response=await fetch(url);
  if(!response.ok)throw new Error("Bildersuche fehlgeschlagen");
  const data=await response.json();
  return Object.values(data.query?.pages||{})
@@ -540,70 +564,48 @@ async function searchCommonsImages(search){
    mime:page.imageinfo?.[0]?.mime||"",
    title:page.title||""
   }))
-  .filter(x=>{
-   const name=String(x.title||"").toLowerCase();
-   return x.url&&x.mime.startsWith("image/")&&
-    !/(logo|icon|flag|map|coat of arms|wikipedia|symbol)/i.test(name);
-  });
+  .filter(x=>x.url&&x.mime.startsWith("image/"));
 }
 function imageSearchTerms(item){
- const title=cleanText(item.title||"")
-  .replace(/[^\p{L}\p{N}\s-]/gu," ")
-  .replace(/\s+/g," ").trim();
- const stop=new Set(["der","die","das","und","oder","ein","eine","einer","eines","von","mit","für","auf","aus","bei","nach","über","unter","wird","werden","hat","haben","the","and","for","with","from","that","this","was","are","auch","sind"]);
- const words=title.split(/\s+/).filter(w=>w.length>2&&!stop.has(w.toLowerCase()));
- const main=words.slice(0,7).join(" ");
- const short=words.slice(0,4).join(" ");
+ const title=cleanText(item.title||"");
  const category=categoryOf(item);
- const categoryTerms={
-  suedtirol:["South Tyrol Italy","Bolzano South Tyrol","Dolomites South Tyrol"],
-  italien:["Italy government","Rome Italy","Italy regions"],
-  welt:["international news","world politics","international events"],
-  sport:["sports competition","football stadium","international sport"]
- }[category]||["international news"];
- return [...new Set([main,short,...categoryTerms].filter(x=>x&&x.length>=4))].slice(0,5);
+ const extra={
+  suedtirol:"South Tyrol Alto Adige",
+  italien:"Italy Italia",
+  welt:"international news",
+  sport:"sports"
+ }[category]||"";
+ return (title+" "+extra).trim().slice(0,180);
 }
-function imageIsLoaded(url){
- return new Promise(resolve=>{
-  const image=new Image();
-  let finished=false;
-  const done=value=>{
-   if(finished)return;
-   finished=true;
-   clearTimeout(timer);
-   resolve(value);
-  };
-  const timer=setTimeout(()=>done(false),8000);
-  image.onload=()=>done(image.naturalWidth>80&&image.naturalHeight>60);
-  image.onerror=()=>done(false);
-  image.src=url;
- });
-}
-async function findNewsImage(item,force=false){
+async function findNewsImage(item){
  const id=getId(item);
  if(!id)return "";
+ if(imageCache[id])return imageCache[id];
  if(imageSearchRunning.has(id))return "";
  imageSearchRunning.add(id);
- try{
-  const cached=imageCache[id];
-  if(cached&&!force&&!usedFallbackImages.has(cached)){
-   if(await imageIsLoaded(cached)){
-    usedFallbackImages.add(cached);
-    return cached;
-   }
-   delete imageCache[id];
-  }
-  if(force)delete imageCache[id];
 
+ try{
   const terms=imageSearchTerms(item);
-  for(const term of terms){
-   const results=await searchCommonsImages(term);
-   const chosen=results.find(result=>!usedFallbackImages.has(result.url));
-   if(!chosen)continue;
-   if(!(await imageIsLoaded(chosen.url)))continue;
+  if(!terms)return "";
+
+  let results=await searchCommonsImages(terms);
+
+  /* Falls die exakte Suche nichts liefert, etwas allgemeiner suchen. */
+  if(!results.length){
+   const words=terms.split(/\s+/).filter(w=>w.length>3).slice(0,5).join(" ");
+   if(words)results=await searchCommonsImages(words);
+  }
+
+  /* Möglichst ein anderes Bild für jede Nachricht verwenden. */
+  let chosen=results.find(x=>!usedFallbackImages.has(x.url));
+  if(!chosen&&results.length)chosen=results[0];
+
+  if(chosen){
    usedFallbackImages.add(chosen.url);
    imageCache[id]=chosen.url;
-   try{localStorage.setItem(IMAGE_CACHE_KEY,JSON.stringify(imageCache))}catch{}
+   try{
+    localStorage.setItem(IMAGE_CACHE_KEY,JSON.stringify(imageCache));
+   }catch{}
    return chosen.url;
   }
  }catch(error){
@@ -612,35 +614,6 @@ async function findNewsImage(item,force=false){
   imageSearchRunning.delete(id);
  }
  return "";
-}
-async function handleNewsImageError(img){
- if(!img)return;
- const id=img.dataset.newsId||img.dataset.fallbackId||"";
- const item=allNews.find(x=>getId(x)===id);
- const attempts=Number(img.dataset.imageRetry||0);
- const failed=img.currentSrc||img.src||"";
- if(id&&imageCache[id]===failed){
-  delete imageCache[id];
-  try{localStorage.setItem(IMAGE_CACHE_KEY,JSON.stringify(imageCache))}catch{}
- }
- if(item&&attempts<2){
-  img.dataset.imageRetry=String(attempts+1);
-  if(item.image===failed)item.image="";
-  const replacement=await findNewsImage(item,true);
-  if(replacement&&await imageIsLoaded(replacement)){
-   item.image=replacement;
-   img.onerror=()=>handleNewsImageError(img);
-   img.src=replacement;
-   img.style.display="block";
-   return;
-  }
- }
- if(img.id==="detailImage"){
-  img.style.display="none";
-  img.removeAttribute("src");
- }else{
-  img.replaceWith(makePlaceholderElement());
- }
 }
 async function loadMissingNewsImages(){
  const missing=allNews.filter(item=>
@@ -654,21 +627,27 @@ async function loadMissingNewsImages(){
    if(!id)continue;
    const url=await findNewsImage(item);
    if(!url)continue;
-   if(!safeUrl(item.image||item.imageUrl||item.image_url||item.thumbnail||""))item.image=url;
 
+   /* Artikelobjekt ergänzen, ohne vorhandene Bilder zu überschreiben. */
+   if(!safeUrl(item.image||item.imageUrl||item.image_url||item.thumbnail||"")){
+    item.image=url;
+   }
+
+   /* Bild in der bereits sichtbaren Karte einsetzen. */
    document.querySelectorAll(".image-placeholder[data-fallback-id]").forEach(placeholder=>{
     if(placeholder.dataset.fallbackId!==id)return;
     const img=document.createElement("img");
-    img.src=url;img.alt="";img.loading="lazy";
-    img.dataset.newsId=id;
-    img.onerror=()=>handleNewsImageError(img);
+    img.src=url;
+    img.alt="";
+    img.loading="lazy";
+    img.onerror=()=>{img.replaceWith(makePlaceholderElement())};
     placeholder.replaceWith(img);
    });
 
+   /* Auch ein gerade geöffneter Artikel erhält das Bild. */
    const detail=document.getElementById("detailImage");
    if(articleIsOpen&&document.getElementById("detailTitle").textContent===cleanText(item.title)){
-    detail.dataset.newsId=id;
-    detail.onerror=()=>handleNewsImageError(detail);
+    detail.onerror=()=>{detail.style.display="none"};
     detail.src=url;
     detail.style.display="block";
    }
@@ -827,7 +806,7 @@ function imageMarkup(item){
  const image=safeUrl(item.image||item.imageUrl||item.image_url||item.thumbnail||"");
  if(!image)return imagePlaceholder(item);
  return `<img src="${escapeHTML(image)}" alt="" loading="lazy"
- data-news-id="${escapeHTML(getId(item))}" onerror="handleNewsImageError(this)">`;
+ onerror="this.replaceWith(makePlaceholderElement())">`;
 }
 function createCard(item){
  const id=encodeURIComponent(getId(item));
@@ -946,8 +925,7 @@ function openArticle(encodedId){
 
  const image=document.getElementById("detailImage");
  const src=safeUrl(item.image||item.imageUrl||item.image_url||item.thumbnail||"");
- image.dataset.newsId=getId(item);
- image.onerror=()=>handleNewsImageError(image);
+ image.onerror=()=>{image.style.display="none";image.removeAttribute("src")};
  image.style.display=src?"block":"none";
  if(src)image.src=src;else image.removeAttribute("src");
 
@@ -962,7 +940,6 @@ function openArticle(encodedId){
  if(!src){
   findNewsImage(item).then(found=>{
    if(found&&articleIsOpen&&document.getElementById("detailTitle").textContent===cleanText(item.title)){
-    item.image=found;
     image.src=found;
     image.style.display="block";
    }
