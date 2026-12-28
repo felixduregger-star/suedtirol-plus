@@ -1,4 +1,3 @@
-
 const FEEDS = [
   {
     url: "https://www.stol.it/feed",
@@ -26,63 +25,168 @@ const FEEDS = [
   }
 ];
 
-function clean(value = "") {
+function decodeEntities(value = "") {
   return value
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&apos;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&#39;/gi, "'")
+    .replace(/&#(\d+);/g, (_, number) => {
+      try {
+        return String.fromCodePoint(Number(number));
+      } catch {
+        return "";
+      }
+    })
+    .replace(/&#x([0-9a-f]+);/gi, (_, number) => {
+      try {
+        return String.fromCodePoint(parseInt(number, 16));
+      } catch {
+        return "";
+      }
+    });
+}
+
+function clean(value = "") {
+  return decodeEntities(String(value))
     .replace(/<!\[CDATA\[|\]\]>/g, "")
-    .replace(/<script[\s\S]*?<\/script>/gi, "")
-    .replace(/<style[\s\S]*?<\/style>/gi, "")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
     .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&#39;/g, "'")
-    .replace(/&#(\d+);/g, (_, n) =>
-      String.fromCodePoint(Number(n))
-    )
-    .replace(/&#x([0-9a-f]+);/gi, (_, n) =>
-      String.fromCodePoint(parseInt(n, 16))
-    )
     .replace(/\s+/g, " ")
     .trim();
 }
 
 function getTag(xml, tag) {
   const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
   const match = xml.match(
     new RegExp(
-      `<${escaped}\\b[^>]*>([\\s\\S]*?)<\\/${escaped}>`,
+      `<${escaped}\\b[^>]*>([\\s\\S]*?)<\\/${escaped}\\s*>`,
       "i"
     )
   );
+
   return match ? match[1] : "";
 }
 
 function getAttribute(xml, tag, attribute) {
+  const escapedTag = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
   const tagMatch = xml.match(
-    new RegExp(`<${tag}\\b[^>]*>`, "i")
+    new RegExp(`<${escapedTag}\\b[^>]*>`, "i")
   );
 
   if (!tagMatch) return "";
 
+  const escapedAttribute = attribute.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
   const match = tagMatch[0].match(
-    new RegExp(`${attribute}=["']([^"']+)`, "i")
+    new RegExp(`${escapedAttribute}\\s*=\\s*["']([^"']+)["']`, "i")
   );
 
-  return match ? match[1] : "";
+  return match ? decodeEntities(match[1]) : "";
+}
+
+function getLink(content) {
+  const normalLink = clean(getTag(content, "link"));
+
+  if (normalLink.startsWith("http")) {
+    return normalLink;
+  }
+
+  const atomLink = getAttribute(content, "link", "href");
+
+  if (atomLink.startsWith("http")) {
+    return atomLink;
+  }
+
+  const guid = clean(getTag(content, "guid"));
+
+  if (guid.startsWith("http")) {
+    return guid;
+  }
+
+  return "";
+}
+
+function getImage(content) {
+  const possibleImages = [
+    getAttribute(content, "media:content", "url"),
+    getAttribute(content, "media:thumbnail", "url"),
+    getAttribute(content, "enclosure", "url"),
+    getAttribute(content, "img", "src")
+  ];
+
+  for (const image of possibleImages) {
+    if (/^https?:\/\//i.test(image)) {
+      return image;
+    }
+  }
+
+  const imageInContent = content.match(
+    /<img\b[^>]*src=["']([^"']+)["']/i
+  );
+
+  if (imageInContent && /^https?:\/\//i.test(imageInContent[1])) {
+    return imageInContent[1];
+  }
+
+  return "";
+}
+
+function getSummary(content) {
+  const possibleTexts = [
+    getTag(content, "content:encoded"),
+    getTag(content, "description"),
+    getTag(content, "summary"),
+    getTag(content, "content")
+  ];
+
+  for (const text of possibleTexts) {
+    const result = clean(text);
+
+    if (result.length > 40) {
+      return result.slice(0, 2600);
+    }
+  }
+
+  return clean(possibleTexts.find(Boolean) || "").slice(0, 2600);
+}
+
+function getDate(content) {
+  const rawDate =
+    getTag(content, "pubDate") ||
+    getTag(content, "published") ||
+    getTag(content, "updated") ||
+    getTag(content, "dc:date");
+
+  if (!rawDate) return "";
+
+  const date = new Date(clean(rawDate));
+
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+
+  return date.toLocaleString("de-DE", {
+    dateStyle: "medium",
+    timeStyle: "short"
+  });
 }
 
 async function translateToGerman(text, language) {
-  if (language === "de" || !text) return text;
+  if (!text || language === "de") {
+    return text;
+  }
 
   try {
-    const url = new URL(
-      "https://api.mymemory.translated.net/get"
-    );
+    const url = new URL("https://api.mymemory.translated.net/get");
 
-    url.searchParams.set("q", text.slice(0, 900));
+    url.searchParams.set("q", text.slice(0, 700));
     url.searchParams.set("langpair", language + "|de");
 
     const response = await fetch(url, {
@@ -93,11 +197,19 @@ async function translateToGerman(text, language) {
 
     const data = await response.json();
 
-    if (data.responseStatus !== 200) return text;
+    if (data.responseStatus !== 200) {
+      return text;
+    }
 
-    return clean(
-      data.responseData?.translatedText || text
+    const translated = clean(
+      data.responseData?.translatedText || ""
     );
+
+    if (!translated || translated.length < 3) {
+      return text;
+    }
+
+    return translated;
   } catch {
     return text;
   }
@@ -107,12 +219,15 @@ async function getFeed(feed) {
   try {
     const response = await fetch(feed.url, {
       headers: {
-        "User-Agent": "SuedtirolPlus/1.0"
+        "User-Agent": "SuedtirolPlus/2.0",
+        "Accept": "application/rss+xml, application/xml, text/xml, */*"
       },
       signal: AbortSignal.timeout(12000)
     });
 
-    if (!response.ok) return [];
+    if (!response.ok) {
+      return [];
+    }
 
     const xml = await response.text();
 
@@ -122,47 +237,24 @@ async function getFeed(feed) {
       )
     ];
 
-    const items = blocks.slice(0, 12).map(match => {
+    return blocks.slice(0, 12).map(match => {
       const content = match[2];
 
-      const title = clean(getTag(content, "title"));
-
-      const fullContent =
-        getTag(content, "content:encoded") ||
-        getTag(content, "content") ||
-        getTag(content, "description") ||
-        getTag(content, "summary");
-
-      const summary = clean(fullContent).slice(0, 2200);
-
-      const link =
-        clean(getTag(content, "link")) ||
-        getAttribute(content, "link", "href");
-
-      const image =
-        getAttribute(content, "media:content", "url") ||
-        getAttribute(content, "media:thumbnail", "url") ||
-        getAttribute(content, "enclosure", "url") ||
-        getAttribute(content, "img", "src");
-
-      const date = clean(
-        getTag(content, "pubDate") ||
-        getTag(content, "published") ||
-        getTag(content, "updated")
-      );
-
       return {
-        title,
-        summary,
-        link,
-        image,
-        date,
+        title: clean(getTag(content, "title")),
+        summary: getSummary(content),
+        link: getLink(content),
+        image: getImage(content),
+        date: getDate(content),
+        rawDate:
+          clean(getTag(content, "pubDate")) ||
+          clean(getTag(content, "published")) ||
+          clean(getTag(content, "updated")),
         category: feed.category,
-        source: feed.source
+        source: feed.source,
+        language: feed.language
       };
     }).filter(item => item.title && item.link);
-
-    return items;
   } catch {
     return [];
   }
@@ -179,9 +271,15 @@ export default async function handler(req, res) {
     "application/json; charset=utf-8"
   );
 
+  res.setHeader(
+    "Access-Control-Allow-Origin",
+    "*"
+  );
+
   if (req.method !== "GET") {
     return res.status(405).json({
-      error: "Method not allowed"
+      error: "Method not allowed",
+      items: []
     });
   }
 
@@ -192,38 +290,55 @@ export default async function handler(req, res) {
 
     let items = results.flat();
 
-    items = await Promise.all(
-      items.map(async (item) => {
-        const feed = FEEDS.find(
-          f => f.source === item.source
-        );
+    // Doppelte Meldungen anhand des Links entfernen.
+    const seen = new Set();
 
-        if (!feed || feed.language === "de") {
+    items = items.filter(item => {
+      if (seen.has(item.link)) return false;
+      seen.add(item.link);
+      return true;
+    });
+
+    // Neueste Meldungen zuerst.
+    items.sort((a, b) => {
+      const dateA = new Date(a.rawDate).getTime() || 0;
+      const dateB = new Date(b.rawDate).getTime() || 0;
+      return dateB - dateA;
+    });
+
+    // Überschriften und Beschreibungen übersetzen.
+    items = await Promise.all(
+      items.map(async item => {
+        if (item.language === "de") {
+          delete item.language;
+          delete item.rawDate;
           return item;
         }
 
+        const [title, summary] = await Promise.all([
+          translateToGerman(item.title, item.language),
+          translateToGerman(item.summary, item.language)
+        ]);
+
         return {
           ...item,
-          title: await translateToGerman(
-            item.title,
-            feed.language
-          ),
-          summary: await translateToGerman(
-            item.summary,
-            feed.language
-          )
+          title,
+          summary,
+          language: undefined,
+          rawDate: undefined
         };
       })
     );
 
     return res.status(200).json({
       updated: new Date().toISOString(),
+      count: items.length,
       items
     });
 
   } catch (error) {
     return res.status(500).json({
-      error: "Nachrichten konnten nicht geladen werden",
+      error: "Nachrichten konnten nicht geladen werden.",
       items: []
     });
   }
