@@ -57,6 +57,25 @@ export default async function handler(req,res){
   const cleaned=part.replace(/https?:\/\/\S+/g,"").trim();
   if(cleaned&&cleaned.length>55)paragraphs.push(cleaned);
  }
+ const context=unique.map((p,i)=>"TEXT "+(i+1)+": "+p).join("\n\n");
+ const key=process.env.OPENAI_API_KEY;
+ if(key){
+  try{
+   const ai=await fetch("https://api.openai.com/v1/chat/completions",{
+    method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},
+    body:JSON.stringify({model:process.env.OPENAI_MODEL||"gpt-4o-mini",temperature:0.35,max_tokens:1800,
+     messages:[
+      {role:"system",content:"Du bist die Nachrichtenredaktion von SÜDTIROL+. Verfasse aus den gelieferten Texten einen eigenständigen, gut lesbaren deutschsprachigen Nachrichtenbericht in zusammenhängender journalistischer Prosa. Schreibe vollständig neu und fasse übereinstimmende Informationen sinnvoll zusammen. Keine Aufzählungen, keine Quellen- oder Mediennamen, keine Links, keine Formulierungen wie laut Medien oder laut Quelle im Bericht. Erfinde niemals Fakten, Zahlen, Namen, Zitate oder Zusammenhänge. Wenn Angaben widersprüchlich oder unsicher sind, lass sie weg oder kennzeichne die Unsicherheit neutral. Keine künstlichen Abschnitte oder erfundenen Hintergründe. Gib nur den fertigen Bericht aus."},
+      {role:"user",content:"Überschrift: "+title+"\n\nFolgende Texte zur selben Nachricht bzw. zum Thema liegen vor. Nutze nur Informationen, die tatsächlich darin stehen:\n\n"+context}
+     ]})
+   });
+   const result=await ai.json();
+   if(ai.ok){
+    const generated=result.choices?.[0]?.message?.content?.trim();
+    if(generated)return res.status(200).json({report:generated.slice(0,11000),researchCount:unique.length,ai:true});
+   }else console.error("OpenAI Artikelbericht:",result.error?.message||ai.status);
+  }catch(error){console.error("OpenAI Artikelbericht:",error.message)}
+ }
  const report=paragraphs.flatMap(sentenceBlocks).join("\n\n");
- return res.status(200).json({report:report.slice(0,11000),researchCount:unique.length});
+ return res.status(200).json({report:report.slice(0,11000),researchCount:unique.length,ai:false});
 }
