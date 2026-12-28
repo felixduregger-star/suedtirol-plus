@@ -222,12 +222,10 @@ function parseFeed(xml, feed) {
 
     return {
       title: clean(tag(entry, ["title"])).replace(/\s+(?:[-–|]\s*)?(?:stol\.it|suedtirolnews\.it|orf\.at|rainews\.it|tagesschau\.de)$/i, "").trim(),
-      description: limit(tag(entry, [
-        "content:encoded",
+      description: shortSnippet(tag(entry, [
         "description",
-        "summary",
-        "content"
-      ])),
+        "summary"
+      ]), 45),
       link: extractLink(entry, feed.url),
       date: clean(tag(entry, [
         "pubDate",
@@ -616,7 +614,7 @@ async function fetchRelatedSummary(item) {
         continue;
       }
 
-      const snippet = shortSnippet(description, 85);
+      const snippet = shortSnippet(description, 35);
 
       if (!snippet || snippet.length < 45) continue;
 
@@ -995,7 +993,7 @@ export default async function handler(req, res) {
         : "",
       link: item.link,
       date: item.date,
-      image: item.image || "",
+      image: "",
       imageFallback: false,
       videoUrl: item.videoUrl || "",
       videoType: item.videoType || "",
@@ -1009,25 +1007,18 @@ export default async function handler(req, res) {
     // Für jede Meldung den eigentlichen Artikeltext und weitere Berichte abrufen.
     // RSS-Überschriften oder Mediennamen werden niemals als Artikeltext ausgegeben.
     await processWithLimit(items, 8, async item => {
-      const [originalArticle, related] = await Promise.all([
-        fetchArticleText(item.link),
-        fetchRelatedSummary(item)
-      ]);
+      const related = await fetchRelatedSummary(item);
 
-      const relatedArticles = await processWithLimit(related.slice(0, 3), 3, async match => {
-        const article = await fetchArticleText(match.url);
-        return { ...match, article };
-      });
+      const relatedArticles = related.slice(0, 3);
 
       item.additionalSources = relatedArticles
         .filter(match => match.url)
         .map(({ source, url }) => ({ source, url }));
 
       const parts = [
-        originalArticle,
-        ...relatedArticles.map(match => match.article || match.snippet),
+        ...relatedArticles.map(match => match.snippet),
         item.description
-      ].map(clean).filter(part => part.length > 80);
+      ].map(clean).filter(part => part.length > 45);
 
       const uniqueParts = [];
       for (const part of parts) {
@@ -1081,7 +1072,7 @@ export default async function handler(req, res) {
       if (item.description.length < 120) {
         item.description = "";
       }
-      item.researchCount = relatedArticles.filter(match => match.article || match.snippet).length;
+      item.researchCount = relatedArticles.filter(match => match.snippet).length;
     });
 
     return res.status(200).json({
