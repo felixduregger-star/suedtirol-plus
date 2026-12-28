@@ -768,6 +768,7 @@ function imageSearchTerms(item){
  return (title+" "+extra).trim().slice(0,180);
 }
 async function findNewsImage(item){
+ return "";
  const id=getId(item);
  if(!id)return "";
  if(imageCache[id])return imageCache[id];
@@ -797,6 +798,7 @@ async function findNewsImage(item){
  return "";
 }
 async function loadMissingNewsImages(){
+ return;
  const missing=allNews.filter(item=>
   !safeUrl(item.image||item.imageUrl||item.image_url||item.thumbnail||"")
  );
