@@ -58,44 +58,9 @@ function sentenceBlocks(text){
  return blocks;
 }
 
-async function fetchPageText(link){
- if(!link)return "";
- try{
-  const u=new URL(link);
-  if(!["http:","https:"].includes(u.protocol))return "";
-  const response=await fetch(u.href,{headers:{"User-Agent":"Mozilla/5.0 (compatible; SuedtirolPlus/2.0)","Accept":"text/html,application/xhtml+xml"},redirect:"follow",signal:AbortSignal.timeout(8500)});
-  if(!response.ok)return "";
-  const html=await response.text();
-  const article=(html.match(/<(?:article|main)\b[\s\S]*?<\/(?:article|main)>/i)||[])[0]||html;
-  const paragraphs=[...article.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)]
-   .map(m=>clean(m[1]))
-   .filter(p=>p.length>55&&!/cookie|datenschutz|newsletter|abonnieren|werbung|javascript|einwilligung/i.test(p));
-  const unique=[...new Set(paragraphs)];
-  const meta=[];
-  for(const tag of html.match(/<meta\b[^>]*>/gi)||[]){
-   const key=tag.match(/\b(?:property|name)=["'](?:og:description|description|twitter:description)["']/i);
-   const value=tag.match(/\bcontent=["']([^"']+)["']/i);
-   if(key&&value?.[1])meta.push(clean(value[1]));
-  }
-  const structured=[];
-  for(const script of html.match(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi)||[]){
-   try{
-    const body=script.replace(/^<script\b[^>]*>/i,"").replace(/<\/script>$/i,"");
-    const parsed=JSON.parse(body);
-    const queue=Array.isArray(parsed)?[...parsed]:[parsed];
-    while(queue.length){
-     const obj=queue.shift();
-     if(!obj||typeof obj!=="object")continue;
-     if(Array.isArray(obj)){queue.push(...obj);continue;}
-     if(obj["@graph"])queue.push(...(Array.isArray(obj["@graph"])?obj["@graph"]:[obj["@graph"]]));
-     for(const value of [obj.articleBody,obj.description])if(typeof value==="string"&&value.length>60)structured.push(clean(value));
-    }
-   }catch{}
-  }
-  const body=unique.join("\n\n");
-  const fallback=[...structured,...meta].sort((x,y)=>y.length-x.length)[0]||"";
-  return (body.length>150?body:fallback).slice(0,10000);
- }catch(error){console.error("Originalartikel:",error.message);return "";}
+async function fetchPageText(){
+ // Absichtlich deaktiviert: keine vollständigen Verlagsartikel abrufen oder weiterverarbeiten.
+ return "";
 }
 
 export const config={maxDuration:60};
