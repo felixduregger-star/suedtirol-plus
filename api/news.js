@@ -3,50 +3,99 @@ const FEEDS = [
   {
     url: "https://www.stol.it/feed",
     source: "STOL",
-    category: "suedtirol"
+    category: "Südtirol"
   },
   {
     url: "https://www.rainews.it/rss/tutti",
     source: "Rai News",
-    category: "italien"
+    category: "Italien"
   },
   {
     url: "https://www.tagesschau.de/xml/rss2",
     source: "Tagesschau",
-    category: "welt"
+    category: "Welt"
   },
   {
     url: "https://www.euronews.com/rss?format=mrss&level=theme&name=sport",
-    source: "Euronews Sport",
-    category: "sport"
+    source: "Euronews",
+    category: "Sport"
   }
 ];
 
+// HTML-Zeichen vollständig dekodieren
 function decodeEntities(value = "") {
-  return value
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&#39;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&#(\d+);/g, (_, n) =>
-      String.fromCodePoint(Number(n))
-    )
-    .replace(/&#x([0-9a-f]+);/gi, (_, n) =>
-      String.fromCodePoint(parseInt(n, 16))
+  const named = {
+    amp: "&",
+    quot: '"',
+    apos: "'",
+    lt: "<",
+    gt: ">",
+    nbsp: " ",
+    auml: "ä",
+    ouml: "ö",
+    uuml: "ü",
+    Auml: "Ä",
+    Ouml: "Ö",
+    Uuml: "Ü",
+    szlig: "ß",
+    bdquo: "„",
+    ldquo: "“",
+    rdquo: "”",
+    lsquo: "‘",
+    rsquo: "’",
+    ndash: "–",
+    mdash: "—",
+    hellip: "…",
+    euro: "€",
+    copy: "©",
+    reg: "®",
+    deg: "°"
+  };
+
+  let result = String(value);
+
+  // Mehrfach kodierte Zeichen behandeln
+  for (let i = 0; i < 3; i++) {
+    const previous = result;
+
+    result = result.replace(
+      /&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]+);/gi,
+      (match, entity) => {
+        if (entity.startsWith("#x") || entity.startsWith("#X")) {
+          const code = parseInt(entity.slice(2), 16);
+          return Number.isFinite(code) && code > 0 && code <= 0x10FFFF
+            ? String.fromCodePoint(code)
+            : match;
+        }
+
+        if (entity.startsWith("#")) {
+          const code = parseInt(entity.slice(1), 10);
+          return Number.isFinite(code) && code > 0 && code <= 0x10FFFF
+            ? String.fromCodePoint(code)
+            : match;
+        }
+
+        return Object.prototype.hasOwnProperty.call(named, entity)
+          ? named[entity]
+          : match;
+      }
     );
+
+    if (result === previous) break;
+  }
+
+  return result;
 }
 
 function extractTag(xml, tag) {
   const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const regex = new RegExp(
-    `<${escaped}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${escaped}\\s*>`,
+    `<${escaped}\\b[^>]*>([\\s\\S]*?)<\\/${escaped}\\s*>`,
     "i"
   );
 
   const match = xml.match(regex);
-  return match ? match[1].trim() : "";
+  return match ? match[1] : "";
 }
 
 function cleanText(value = "") {
@@ -54,17 +103,17 @@ function cleanText(value = "") {
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
     .replace(/<script[\s\S]*?<\/script>/gi, "")
     .replace(/<style[\s\S]*?<\/style>/gi, "")
-    .replace(/<[^>]+>/g, " ")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/[\r\n\t]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
 
-function limitText(value, max = 900) {
+function limitText(value, max = 1200) {
   const text = cleanText(value);
-  if (text.length <= max) return text;
-
-  const cut = text.lastIndexOf(" ", max);
-  return text.slice(0, cut > 0 ? cut : max) + " …";
+  return text.length > max
+    ? text.slice(0, max).trim() + "…"
+    : text;
 }
 
 function extractImage(item) {
@@ -84,17 +133,18 @@ function extractImage(item) {
 }
 
 function parseFeed(xml, feed) {
-  const items = xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) || [];
+  const items = xml.match(/<item\b[\s\S]*?<\/item>/gi) || [];
 
   return items.map(item => {
-    const title = cleanText(extractTag(item, "title"));
+    const title = limitText(
+      extractTag(item, "title"),
+      250
+    );
 
-    const content =
+    const description =
       extractTag(item, "content:encoded") ||
       extractTag(item, "description") ||
       extractTag(item, "summary");
-
-    const description = limitText(content, 900);
 
     const link =
       cleanText(extractTag(item, "link")) ||
@@ -104,14 +154,12 @@ function parseFeed(xml, feed) {
       cleanText(extractTag(item, "pubDate")) ||
       cleanText(extractTag(item, "dc:date"));
 
-    const image = extractImage(item);
-
     return {
       title,
-      description,
+      description: limitText(description),
       link,
       date,
-      image,
+      image: extractImage(item),
       source: feed.source,
       category: feed.category
     };
@@ -123,21 +171,21 @@ async function fetchFeed(feed) {
     const response = await fetch(feed.url, {
       headers: {
         "User-Agent": "SuedtirolPlus/1.0",
-        "Accept": "application/rss+xml, application/xml, text/xml"
+        "Accept": "application/rss+xml, application/xml, text/xml, */*"
       },
       signal: AbortSignal.timeout(12000)
     });
 
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
+      throw new Error(`Feed-Fehler: ${response.status}`);
     }
 
-    // RSS-Antwort als Text einlesen
+    // RSS-Antwort als Text lesen
     const xml = await response.text();
 
     return parseFeed(xml, feed);
   } catch (error) {
-    console.error(`Feed-Fehler (${feed.source}):`, error.message);
+    console.error(`Fehler bei ${feed.source}:`, error);
     return [];
   }
 }
@@ -152,13 +200,13 @@ export default async function handler(req, res) {
 
   if (req.method !== "GET") {
     return res.status(405).json({
-      error: "Method not allowed"
+      error: "Methode nicht erlaubt"
     });
   }
 
   try {
     const results = await Promise.all(
-      FEEDS.map(feed => fetchFeed(feed))
+      FEEDS.map(fetchFeed)
     );
 
     const allItems = results.flat();
@@ -170,9 +218,8 @@ export default async function handler(req, res) {
     );
 
     uniqueItems.sort((a, b) => {
-      const dateA = Date.parse(a.date) || 0;
-      const dateB = Date.parse(b.date) || 0;
-      return dateB - dateA;
+      return new Date(b.date).getTime() -
+        new Date(a.date).getTime();
     });
 
     return res.status(200).json({
@@ -181,10 +228,10 @@ export default async function handler(req, res) {
     });
 
   } catch (error) {
-    console.error("News API Fehler:", error);
+    console.error(error);
 
     return res.status(500).json({
-      error: "Nachrichten konnten nicht geladen werden."
+      error: "Nachrichten konnten nicht geladen werden"
     });
   }
 }
