@@ -3,17 +3,17 @@ const FEEDS = [
   {
     url: "https://www.stol.it/feed",
     source: "STOL",
-    category: "southTyrol"
+    category: "suedtirol"
   },
   {
     url: "https://www.rainews.it/rss/tutti",
     source: "Rai News",
-    category: "italy"
+    category: "italien"
   },
   {
     url: "https://www.tagesschau.de/xml/rss2",
     source: "Tagesschau",
-    category: "world"
+    category: "welt"
   },
   {
     url: "https://www.euronews.com/rss?format=mrss&level=theme&name=sport",
@@ -22,42 +22,20 @@ const FEEDS = [
   }
 ];
 
-function decodeEntities(value) {
-  const entities = {
-    "&auml;": "ä",
-    "&ouml;": "ö",
-    "&uuml;": "ü",
-    "&Auml;": "Ä",
-    "&Ouml;": "Ö",
-    "&Uuml;": "Ü",
-    "&szlig;": "ß",
-    "&nbsp;": " ",
-    "&ndash;": "–",
-    "&mdash;": "—",
-    "&bdquo;": "„",
-    "&ldquo;": "“",
-    "&quot;": '"',
-    "&apos;": "'",
-    "&#39;": "'"
-  };
-
-  let text = String(value || "");
-
-  for (let i = 0; i < 3; i++) {
-    text = text.replace(/&(?:[a-zA-Z]+|#\d+|#x[\da-fA-F]+);/g, entity => {
-      if (entities[entity]) return entities[entity];
-
-      const numeric = entity.match(/^&#(\d+);$/);
-      if (numeric) return String.fromCodePoint(Number(numeric[1]));
-
-      const hex = entity.match(/^&#x([\da-fA-F]+);$/i);
-      if (hex) return String.fromCodePoint(parseInt(hex[1], 16));
-
-      return entity;
-    });
-  }
-
-  return text;
+function decodeEntities(value = "") {
+  return value
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&#(\d+);/g, (_, n) =>
+      String.fromCodePoint(Number(n))
+    )
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) =>
+      String.fromCodePoint(parseInt(n, 16))
+    );
 }
 
 function extractTag(xml, tag) {
@@ -68,36 +46,25 @@ function extractTag(xml, tag) {
   );
 
   const match = xml.match(regex);
-  if (!match) return "";
-
-  return match[1]
-    .replace(/^<!\[CDATA\[/, "")
-    .replace(/\]\]>$/, "")
-    .trim();
+  return match ? match[1].trim() : "";
 }
 
-function cleanText(value) {
-  let text = decodeEntities(value);
-
-  text = text
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<[^>]*>/g, " ")
+function cleanText(value = "") {
+  return decodeEntities(value)
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/<script[\s\S]*?<\/script>/gi, "")
+    .replace(/<style[\s\S]*?<\/style>/gi, "")
+    .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-
-  return decodeEntities(text);
 }
 
 function limitText(value, max = 900) {
   const text = cleanText(value);
-
   if (text.length <= max) return text;
 
-  const shortened = text.slice(0, max);
-  const lastSpace = shortened.lastIndexOf(" ");
-
-  return shortened.slice(0, lastSpace > 0 ? lastSpace : max) + "…";
+  const cut = text.lastIndexOf(" ", max);
+  return text.slice(0, cut > 0 ? cut : max) + " …";
 }
 
 function extractImage(item) {
@@ -122,12 +89,12 @@ function parseFeed(xml, feed) {
   return items.map(item => {
     const title = cleanText(extractTag(item, "title"));
 
-    const encodedContent =
+    const content =
       extractTag(item, "content:encoded") ||
       extractTag(item, "description") ||
       extractTag(item, "summary");
 
-    const description = limitText(encodedContent);
+    const description = limitText(content, 900);
 
     const link =
       cleanText(extractTag(item, "link")) ||
@@ -139,10 +106,6 @@ function parseFeed(xml, feed) {
 
     const image = extractImage(item);
 
-    if (!title || !link || !/^https?:\/\//i.test(link)) {
-      return null;
-    }
-
     return {
       title,
       description,
@@ -152,7 +115,7 @@ function parseFeed(xml, feed) {
       source: feed.source,
       category: feed.category
     };
-  }).filter(Boolean);
+  }).filter(item => item.title && item.link);
 }
 
 async function fetchFeed(feed) {
@@ -166,15 +129,15 @@ async function fetchFeed(feed) {
     });
 
     if (!response.ok) {
-      throw new Error("RSS-Feed antwortet mit " + response.status);
+      throw new Error(`HTTP ${response.status}`);
     }
 
+    // RSS-Antwort als Text einlesen
     const xml = await response.text();
 
     return parseFeed(xml, feed);
-
   } catch (error) {
-    console.error("Fehler bei " + feed.source + ":", error.message);
+    console.error(`Feed-Fehler (${feed.source}):`, error.message);
     return [];
   }
 }
@@ -200,31 +163,17 @@ export default async function handler(req, res) {
 
     const allItems = results.flat();
 
-    const seen = new Set();
-
-    const uniqueItems = allItems.filter(item => {
-      const key = item.link;
-
-      if (seen.has(key)) return false;
-
-      seen.add(key);
-      return true;
-    });
+    const uniqueItems = Array.from(
+      new Map(
+        allItems.map(item => [item.link, item])
+      ).values()
+    );
 
     uniqueItems.sort((a, b) => {
-      const dateA = new Date(a.date).getTime() || 0;
-      const dateB = new Date(b.date).getTime() || 0;
-
+      const dateA = Date.parse(a.date) || 0;
+      const dateB = Date.parse(b.date) || 0;
       return dateB - dateA;
     });
-
-    if (uniqueItems.length === 0) {
-      return res.status(502).json({
-        error: "Keine Nachrichten konnten geladen werden.",
-        updated: new Date().toISOString(),
-        items: []
-      });
-    }
 
     return res.status(200).json({
       updated: new Date().toISOString(),
@@ -232,12 +181,10 @@ export default async function handler(req, res) {
     });
 
   } catch (error) {
-    console.error("API-Fehler:", error);
+    console.error("News API Fehler:", error);
 
     return res.status(500).json({
-      error: "Fehler beim Laden der Nachrichten.",
-      updated: new Date().toISOString(),
-      items: []
+      error: "Nachrichten konnten nicht geladen werden."
     });
   }
 }
