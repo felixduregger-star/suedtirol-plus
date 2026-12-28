@@ -1216,73 +1216,78 @@ function restartRefresh(){
  const minutes=Number(settings.refresh);
  if(minutes>0)refreshTimer=setInterval(()=>loadNews(false),minutes*60000);
 }
-let reportQueueRunning=false;
 const reportRequests=new Set();
+let reportQueueRunning=false;
 async function researchMissingReports(){
  if(reportQueueRunning)return;
  reportQueueRunning=true;
  try{
-  let pending=allNews.filter(item=>{
+  // Nur die sechs neuesten Karten im Hintergrund vorladen.
+  // Alle weiteren ausführlichen Berichte werden bei Bedarf beim Öffnen erstellt.
+  const pending=allNews.filter(item=>{
    const id=getId(item);
    return id&&needsNewsResearch(item)&&!reportRequests.has(id);
-  });
-  while(pending.length){
-   let cursor=0;
-   const worker=async()=>{
-    while(cursor<pending.length){
-     const item=pending[cursor++];
-     const id=getId(item);
-     if(!id||reportRequests.has(id))continue;
-     reportRequests.add(id);
-     try{
-      const response=await fetch("/api/article",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:item.title,description:item.description||item.summary||item.content||item.contentSnippet||"",link:item.link||"",language:item.language||"auto"}),signal:AbortSignal.timeout(55000)});
-      const data=await response.json();
-      const report=cleanText(data.report||"");
-      if(response.ok&&report.length>80&&!/^[-–—•|\\s]+$/.test(report)){
-       item.description=report;
-       item._researchComplete=true;
-      }else{
-       item.description="Zu dieser Meldung konnten trotz weiterer Suche keine ausreichenden überprüfbaren Informationen abgerufen werden. Deshalb wird kein Bericht mit erfundenen Einzelheiten angezeigt.";
-       item._researchComplete=true;
-      }
-     }catch(error){
-      console.error("Automatische Nachrichtenrecherche:",error);
-      item.description="Die Recherche zu dieser Meldung ist momentan fehlgeschlagen. Bitte später erneut aktualisieren.";
+  }).slice(0,6);
+  let cursor=0;
+  const worker=async()=>{
+   while(cursor<pending.length){
+    const item=pending[cursor++];
+    const id=getId(item);
+    if(!id||reportRequests.has(id))continue;
+    reportRequests.add(id);
+    try{
+     const response=await fetch("/api/article",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:item.title,description:item.description||item.summary||item.content||item.contentSnippet||"",link:item.link||"",language:item.language||"auto"}),signal:AbortSignal.timeout(35000)});
+     const data=await response.json();
+     const report=cleanText(data.report||"");
+     if(response.ok&&report.length>80&&!/^[-–—•|\\s]+$/.test(report)){
+      item.description=report;
       item._researchComplete=true;
      }
-     if(allNews.some(current=>getId(current)===id))renderNews();
+    }catch(error){
+     console.warn("Hintergrundrecherche wird später erneut versucht:",error.message);
+     reportRequests.delete(id);
     }
-   };
-   await Promise.all(Array.from({length:3},()=>worker()));
-   pending=allNews.filter(item=>{
-    const id=getId(item);
-    return id&&needsNewsResearch(item)&&!reportRequests.has(id);
-   });
-  }
+    if(allNews.some(current=>getId(current)===id))renderNews();
+   }
+  };
+  await Promise.all([worker(),worker()]);
  }finally{reportQueueRunning=false;}
+}
+const NEWS_CACHE_KEY="suedtirol_news_cache_v3";
+function showNewsData(data){
+ const items=Array.isArray(data)?data:(data.items||[]);
+ if(!items.length)return false;
+ const oldIds=new Set(allNews.map(getId));
+ allNews=items;
+ if(settings.notifications&&"Notification"in window&&Notification.permission==="granted"){
+  const fresh=allNews.find(x=>!oldIds.has(getId(x)));
+  if(fresh)new Notification("Neue Nachricht auf SÜDTIROL+",{body:cleanText(fresh.title)});
+ }
+ renderNews();
+ researchMissingReports();
+ document.getElementById("lastUpdated").textContent=
+  "Zuletzt aktualisiert: "+new Date(data.updated||Date.now()).toLocaleString("de-DE");
+ return true;
 }
 async function loadNews(force=false){
  const button=document.getElementById("refreshButton");
+ if(!force&&!allNews.length){
+  try{
+   const cached=JSON.parse(localStorage.getItem(NEWS_CACHE_KEY)||"null");
+   if(cached&&Date.now()-Number(cached.savedAt||0)<24*60*60*1000)showNewsData(cached.data);
+  }catch(error){console.warn("Lokaler Nachrichtencache:",error.message)}
+ }
  if(force){
   button.textContent="Lädt …";
   button.disabled=true;
   chooseHero();
  }
  try{
-  const response=await fetch(API_URL+(force?"?refresh=1":""),{cache:"no-store"});
+  const response=await fetch(API_URL+(force?"?refresh=1":""),{cache:force?"no-store":"default"});
   if(!response.ok)throw new Error("HTTP "+response.status);
   const data=await response.json();
-  const items=Array.isArray(data)?data:(data.items||[]);
-  const oldIds=new Set(allNews.map(getId));
-  allNews=items;
-  if(settings.notifications&&"Notification"in window&&Notification.permission==="granted"){
-   const fresh=allNews.find(x=>!oldIds.has(getId(x)));
-   if(fresh)new Notification("Neue Nachricht auf SÜDTIROL+",{body:cleanText(fresh.title)});
-  }
-  renderNews();
-  researchMissingReports();
-  document.getElementById("lastUpdated").textContent=
-   "Zuletzt aktualisiert: "+new Date(data.updated||Date.now()).toLocaleString("de-DE");
+  if(!showNewsData(data))throw new Error("Keine Nachrichten erhalten");
+  try{localStorage.setItem(NEWS_CACHE_KEY,JSON.stringify({savedAt:Date.now(),data}))}catch(error){console.warn("Nachrichtencache konnte nicht gespeichert werden:",error.message)}
   if(force)toast("Nachrichten aktualisiert");
  }catch(error){
   console.error(error);
@@ -1290,7 +1295,8 @@ async function loadNews(force=false){
    document.getElementById("newsSections").innerHTML=
     '<div class="empty">Nachrichten konnten gerade nicht geladen werden. Bitte versuche es später erneut.</div>';
   }
-  document.getElementById("lastUpdated").textContent="Aktualisierung derzeit nicht möglich.";
+  document.getElementById("lastUpdated").textContent=allNews.length?
+   "Offline-Version – Aktualisierung derzeit nicht möglich.":"Aktualisierung derzeit nicht möglich.";
  }finally{
   if(force){
    button.textContent="↻ Aktualisieren";
