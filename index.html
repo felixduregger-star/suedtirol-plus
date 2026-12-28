@@ -1066,6 +1066,28 @@ function videoMarkup(item){
  return "";
 }
 
+/* LOKALER ERSATZBERICHT, WENN DIE KI-API NICHT VERFÜGBAR IST */
+function createFallbackReport(item){
+ const title=cleanText(item.title||"Diese Nachricht");
+ const source=cleanText(item.source||"der Nachrichtenquelle");
+ const raw=item.description||item.summary||item.content||item.contentSnippet||"";
+ const summary=cleanText(raw);
+ const paragraphs=[
+  "SÜDTIROL+ – Ausführlicher Überblick",
+  title,
+  "Die Meldung stammt von "+source+". Da die automatische Recherche gerade nicht verfügbar ist, fasst SÜDTIROL+ hier die Informationen zusammen, die bereits zum Artikel vorliegen."
+ ];
+ if(summary){
+  paragraphs.push("Worum geht es?\n"+summary);
+  paragraphs.push("Hintergrund und Einordnung\nDie vorliegenden Angaben zeigen, welche Entwicklung oder welches Ereignis im Mittelpunkt der Nachricht steht. Für eine sachliche Einordnung ist es wichtig, die genannten Fakten von Einschätzungen und noch offenen Fragen zu unterscheiden. Zusätzliche Einzelheiten oder Reaktionen werden bewusst nicht ergänzt, wenn sie nicht in der verfügbaren Artikelbeschreibung enthalten sind.");
+  paragraphs.push("Was ist noch wichtig?\nFür ein vollständiges Bild lohnt sich der Originalbericht. Dort können weitere Details, genaue Angaben und spätere Aktualisierungen enthalten sein. Über den Link oben gelangst du direkt zur Quelle.");
+ }else{
+  paragraphs.push("Zu dieser Nachricht liegt momentan keine ausreichende Artikelbeschreibung vor. Deshalb können wir keine verlässlichen Einzelheiten ergänzen, ohne etwas zu erfinden. Öffne bitte den Originalbericht über den Link oben, um den vollständigen Inhalt zu lesen.");
+ }
+ paragraphs.push("Hinweis: Dieser Ersatztext wurde aus den bereits verfügbaren Angaben der Nachricht zusammengestellt. Er ist keine zusätzliche Recherche und enthält bewusst keine unbestätigten Informationen.");
+ return paragraphs.join("\n\n");
+}
+
 /* AUSFÜHRLICHE KI-RECHERCHE BEIM ÖFFNEN */
 async function openArticle(encodedId){
  const id=decodeURIComponent(encodedId);
@@ -1118,25 +1140,9 @@ async function openArticle(encodedId){
  window.scrollTo({top:0,behavior:"instant"});
 
  try{
-  const response=await fetch("/api/long-article",{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({
-    title:item.title,
-    source:item.source,
-    link:item.link,
-    description:item.description||item.summary||""
-   })
-  });
-
-  /* Antwort sicher auslesen */
-  const responseText=await response.text();
-  let data={};
-
-  try{
-   data=JSON.parse(responseText);
-  }catch(parseError){
-   throw new Error(
+  if(articleIsOpen&&currentArticle&&getId(currentArticle)===id){
+   detailText.textContent=createFallbackReport(item);
+  }ew Error(
     "Der Server hat keine gültige JSON-Antwort zurückgegeben. "+
     "HTTP-Status: "+response.status+
     ". Antwort: "+responseText.slice(0,500)
