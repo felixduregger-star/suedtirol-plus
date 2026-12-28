@@ -294,23 +294,60 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:35px 20px 45p
 }
 body.no-animations *,body.no-animations *:before,body.no-animations *:after{transition:none!important;animation:none!important}
 
-/* FEHLER-MONSTER */
+/* FEHLER-MONSTER – SCHAUt AM BILDSCHIRMRAND HERVOR */
 #monsterButton{
- position:fixed;right:18px;bottom:22px;z-index:60;
- width:62px;height:62px;border:0;border-radius:22px;
- background:linear-gradient(145deg,#b9e49b,#72b879);
- box-shadow:0 8px 28px #173e2c40;
- font-size:31px;display:grid;place-items:center;
- transition:transform .2s,box-shadow .2s;
+ position:fixed;
+ right:0;
+ bottom:22px;
+ z-index:60;
+ width:88px;
+ height:76px;
+ border:0;
+ border-radius:27px 0 0 27px;
+ background:linear-gradient(145deg,#c8efa9,#72b879);
+ box-shadow:0 8px 28px #173e2c45;
+ font-size:39px;
+ display:flex;
+ align-items:center;
+ justify-content:flex-start;
+ padding-left:13px;
+ cursor:pointer;
+ transform:translateX(49px);
+ animation:monsterPeek 4.2s ease-in-out infinite;
+ transition:transform .4s cubic-bezier(.2,.8,.2,1),box-shadow .25s ease;
 }
-#monsterButton:hover{transform:translateY(-5px) rotate(-5deg);box-shadow:0 13px 32px #173e2c55}
+@keyframes monsterPeek{
+ 0%,100%{transform:translateX(49px)}
+ 35%,60%{transform:translateX(21px)}
+}
+#monsterButton:hover,
+#monsterButton:focus-visible{
+ animation:none;
+ transform:translateX(0) scale(1.04);
+ box-shadow:0 12px 35px #173e2c65;
+}
 #monsterButton:after{
- content:"Problem melden";position:absolute;right:0;bottom:70px;
- white-space:nowrap;background:var(--surface);color:var(--text);
- padding:8px 12px;border-radius:10px;font-size:11px;font-weight:800;
- box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.2s;
+ content:"Problem melden";
+ position:absolute;
+ right:72px;
+ top:50%;
+ transform:translateY(-50%);
+ white-space:nowrap;
+ background:var(--surface);
+ color:var(--text);
+ padding:9px 13px;
+ border-radius:11px;
+ font-size:11px;
+ font-weight:800;
+ box-shadow:var(--shadow);
+ opacity:0;
+ pointer-events:none;
+ transition:opacity .2s;
 }
-#monsterButton:hover:after{opacity:1}
+#monsterButton:hover:after,
+#monsterButton:focus-visible:after{opacity:1}
+
+/* PROBLEMMELDUNG */
 #reportOverlay{
  display:none;position:fixed;inset:0;z-index:80;
  background:#0009;backdrop-filter:blur(5px);
@@ -370,11 +407,30 @@ body.no-animations *,body.no-animations *:before,body.no-animations *:after{tran
  #detail h1{font-size:32px;letter-spacing:-1px}
  .detail-text{font-size:15px}
  .drawer{padding:19px}
- #monsterButton{width:55px;height:55px;right:13px;bottom:15px;border-radius:19px}
+ #monsterButton{
+  width:78px;
+  height:67px;
+  bottom:18px;
+  border-radius:23px 0 0 23px;
+  font-size:35px;
+  padding-left:11px;
+  transform:translateX(44px);
+  animation-name:monsterPeekMobile;
+ }
+ @keyframes monsterPeekMobile{
+  0%,100%{transform:translateX(44px)}
+  35%,60%{transform:translateX(19px)}
+ }
+ #monsterButton:hover,
+ #monsterButton:focus-visible{
+  animation:none;
+  transform:translateX(0) scale(1.04);
+ }
  .report-box{padding:20px}
 }
 @media(prefers-reduced-motion:reduce){
  *,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
+ #monsterButton{transform:translateX(0)}
 }
 </style>
 </head>
@@ -601,7 +657,6 @@ try{settings={...settings,...JSON.parse(localStorage.getItem("suedtirol_settings
 let allNews=[],currentView="all",refreshTimer=null;
 let savedHomeScrollY=0,savedHomeView="all",savedHomeSearch="",articleIsOpen=false;
 let currentArticle=null;
-let lastVisit=Number(localStorage.getItem("suedtirol_last_visit")||Date.now());
 
 /* BILDER-SUCHE */
 const IMAGE_CACHE_KEY="suedtirol_news_image_cache_v2";
