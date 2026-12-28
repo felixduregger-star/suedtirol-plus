@@ -629,11 +629,16 @@ function saveResolvedNewsImage(item,url){
 }
 async function handleNewsImageError(img){
  if(!img)return;
+ const isDetail=img.id==="detailImage";
  const id=img.dataset.newsId||"";
  const item=allNews.find(x=>getId(x)===id);
- if(!item){img.replaceWith(makePlaceholderElement(id));return}
+ const failDisplay=()=>{
+  if(isDetail){img.style.display="none";img.removeAttribute("src")}
+  else img.replaceWith(makePlaceholderElement(id));
+ };
+ if(!item){failDisplay();return}
  const tries=Number(img.dataset.retry||0);
- if(tries>=2){img.replaceWith(makePlaceholderElement(id));return}
+ if(tries>=2){failDisplay();return}
  img.dataset.retry=String(tries+1);
  const failed=safeUrl(img.src);
  if(failed){
@@ -646,9 +651,10 @@ async function handleNewsImageError(img){
   img.dataset.retry=String(tries+1);
   img.onerror=()=>handleNewsImageError(img);
   img.src=found;
+  img.style.display="block";
   saveResolvedNewsImage(item,found);
  }else if(tries+1>=2){
-  img.replaceWith(makePlaceholderElement(id));
+  failDisplay();
  }
 }
 async function loadMissingNewsImages(){
