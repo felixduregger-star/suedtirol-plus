@@ -13,6 +13,7 @@ const MAX_ITEMS_PER_FEED = 10;
 const MAX_DESCRIPTION_LENGTH = 1600;
 const MAX_PAGE_LOOKUPS = 35;
 const MAX_RELATED_LOOKUPS = 15;
+const MAX_IMAGE_LOOKUPS = 50;
 
 function decode(value = "") {
   const entities = {
@@ -306,7 +307,6 @@ async function fetchArticleMetadata(link) {
       meta(html, "description", "name") ||
       meta(html, "twitter:description", "name");
 
-    // Zusätzliche Kurzbeschreibung aus strukturierten Artikeldaten.
     let structuredDescription = "";
 
     const scripts = html.match(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi) || [];
@@ -414,7 +414,6 @@ async function translateText(value, language) {
   }
 }
 
-// Ermittelt, ob eine gefundene Meldung wirklich zum Thema passt.
 function titleSimilarity(original, candidate) {
   const stopwords = new Set([
     "der","die","das","und","oder","ein","eine","einer","eines",
@@ -447,13 +446,11 @@ function titleSimilarity(original, candidate) {
   return matches / Math.min(a.size, 8);
 }
 
-// Begrenzung kurzer Fremdquellen-Auszüge.
 function shortSnippet(value, maxWords = 25) {
   const words = clean(value).split(/\s+/).filter(Boolean);
   return words.slice(0, maxWords).join(" ").trim();
 }
 
-// Sucht nach weiteren Meldungen zum gleichen Thema.
 async function fetchRelatedSummary(item) {
   if (!item.title) return "";
 
@@ -490,7 +487,6 @@ async function fetchRelatedSummary(item) {
 
       if (score < 0.25) continue;
 
-      // Nicht denselben Ursprung nochmals als Zusatzquelle verwenden.
       if (
         source &&
         item.source &&
@@ -536,8 +532,180 @@ async function fetchRelatedSummary(item) {
   }
 }
 
+// -------------------------------
+// BILDER-SUCHE
+// -------------------------------
+
+const usedImageUrls = new Set();
+
+function imageSearchTerms(item) {
+  const title = clean(item.title)
+    .replace(/[^\p{L}\p{N}\s-]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const categoryTerms = {
+    suedtirol: [
+      "South Tyrol Dolomites landscape",
+      "South Tyrol Italy mountains",
+      "Bolzano South Tyrol"
+    ],
+    italien: [
+      "Italy city landscape",
+      "Italy Italian city",
+      "Italy architecture"
+    ],
+    welt: [
+      "international news world",
+      "world city skyline",
+      "international politics"
+    ],
+    sport: [
+      "football stadium sport",
+      "sports competition stadium",
+      "football match"
+    ]
+  };
+
+  const words = title.split(" ").filter(word => word.length > 3);
+  const shortTitle = words.slice(0, 6).join(" ");
+
+  const terms = [];
+
+  if (shortTitle.length >= 5) {
+    terms.push(shortTitle);
+  }
+
+  const defaults = categoryTerms[item.category] || categoryTerms.welt;
+  terms.push(...defaults);
+
+  return [...new Set(terms)];
+}
+
+async function searchCommonsImage(query) {
+  try {
+    const params = new URLSearchParams({
+      action: "query",
+      generator: "search",
+      gsrsearch: query + " filetype:bitmap",
+      gsrnamespace: "6",
+      gsrlimit: "10",
+      prop: "imageinfo",
+      iiprop: "url|extmetadata",
+      iiurlwidth: "900",
+      format: "json",
+      origin: "*"
+    });
+
+    const response = await fetch(
+      "https://commons.wikimedia.org/w/api.php?" + params.toString(),
+      {
+        headers: {
+          "User-Agent": "SuedtirolPlus/1.0 (news image search)"
+        },
+        signal: AbortSignal.timeout(6500)
+      }
+    );
+
+    if (!response.ok) return [];
+
+    const data = await response.json();
+    const pages = Object.values(data?.query?.pages || {});
+
+    const results = [];
+
+    for (const page of pages) {
+      const info = page.imageinfo?.[0];
+
+      if (!info) continue;
+
+      const metadata = info.extmetadata || {};
+      const license = clean(metadata.LicenseShortName?.value || "").toLowerCase();
+
+      const isFreeLicense =
+        license.includes("cc0") ||
+        license.includes("public domain") ||
+        license.includes("pd");
+
+      if (!isFreeLicense) continue;
+
+      const imageUrl = safeUrl(info.thumburl || info.url);
+
+      if (!imageUrl || usedImageUrls.has(imageUrl)) continue;
+
+      const width = Number(info.thumbwidth || info.width || 0);
+      const height = Number(info.thumbheight || info.height || 0);
+
+      if (width < 300 || height < 180) continue;
+
+      results.push({
+        url: imageUrl,
+        title: clean(page.title || ""),
+        width,
+        height
+      });
+    }
+
+    return results;
+  } catch (error) {
+    console.error("Wikimedia-Bildersuche:", error.message);
+    return [];
+  }
+}
+
+async function findReplacementImage(item) {
+  const terms = imageSearchTerms(item);
+
+  for (const query of terms) {
+    const results = await searchCommonsImage(query);
+
+    if (!results.length) continue;
+
+    // Bevorzugt Querformatbilder.
+    results.sort((a, b) => {
+      const ratioA = a.width / Math.max(1, a.height);
+      const ratioB = b.width / Math.max(1, b.height);
+
+      const scoreA = Math.abs(ratioA - 1.65);
+      const scoreB = Math.abs(ratioB - 1.65);
+
+      return scoreA - scoreB;
+    });
+
+    const selected = results.find(result => !usedImageUrls.has(result.url));
+
+    if (selected) {
+      usedImageUrls.add(selected.url);
+      return selected.url;
+    }
+  }
+
+  return "";
+}
+
+async function addMissingImages(items) {
+  // Bereits vorhandene Bilder vormerken, damit Ersatzbilder verschieden bleiben.
+  for (const item of items) {
+    if (item.image) {
+      usedImageUrls.add(item.image);
+    }
+  }
+
+  const missing = items
+    .filter(item => !item.image)
+    .slice(0, MAX_IMAGE_LOOKUPS);
+
+  await processWithLimit(missing, 3, async item => {
+    const replacement = await findReplacementImage(item);
+
+    if (replacement) {
+      item.image = replacement;
+      item.imageFallback = true;
+    }
+  });
+}
+
 async function enrichItems(items) {
-  // Zuerst Originalseiten auf zusätzliche Beschreibungen und Bilder prüfen.
   const candidates = items
     .filter(item =>
       !item.image ||
@@ -568,7 +736,9 @@ async function enrichItems(items) {
     }
   });
 
-  // Danach für weiterhin kurze oder fehlende Texte weitere Quellen suchen.
+  // Erst jetzt Ersatzbilder für weiterhin fehlende Bilder suchen.
+  await addMissingImages(items);
+
   const missingDescriptions = items
     .filter(item => !item.description || item.description.length < 180)
     .slice(0, MAX_RELATED_LOOKUPS);
@@ -584,7 +754,6 @@ async function enrichItems(items) {
     }
   });
 
-  // Letzte Absicherung: kein leerer Beschreibungstext.
   for (const item of items) {
     if (!item.description || item.description.trim().length < 20) {
       item.description =
@@ -628,6 +797,9 @@ export default async function handler(req, res) {
   }
 
   try {
+    // Für jede Aktualisierung eine neue Bildauswahl.
+    usedImageUrls.clear();
+
     const feedResults = await Promise.all(FEEDS.map(fetchFeed));
 
     let items = removeDuplicates(feedResults.flat());
