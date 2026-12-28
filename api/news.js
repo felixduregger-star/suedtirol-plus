@@ -11,10 +11,10 @@ const FEEDS = [
 const MAX_ITEMS_PER_FEED = 10;
 const MAX_DESCRIPTION_LENGTH = 1600;
 const MAX_ARTICLE_LOOKUPS = 36;
-const MAX_COMMONS_IMAGE_LOOKUPS = 24;
+const MAX_COMMONS_IMAGE_LOOKUPS = 30;
 const ARTICLE_TIMEOUT_MS = 5500;
 const FEED_TIMEOUT_MS = 9000;
-const COMMONS_TIMEOUT_MS = 6500;
+const COMMONS_TIMEOUT_MS = 7000;
 
 function decode(value = "") {
   const entities = {
@@ -63,7 +63,7 @@ function safeUrl(value, base) {
   try {
     const url = new URL(decode(value).trim(), base);
 
-    if (url.protocol !== "https:" && url.protocol !== "http:") return "";
+    if (!["https:", "http:"].includes(url.protocol)) return "";
 
     const host = url.hostname.toLowerCase();
 
@@ -155,10 +155,9 @@ function imageKey(value) {
 
     url.searchParams.sort();
 
-    const query = url.searchParams.toString();
-
     return `${url.hostname.toLowerCase().replace(/^www\./, "")}${url.pathname.toLowerCase()}`
-      .replace(/\/+$/, "") + (query ? `?${query}` : "");
+      .replace(/\/+$/, "") +
+      (url.searchParams.toString() ? `?${url.searchParams}` : "");
   } catch {
     return String(value || "").toLowerCase();
   }
@@ -212,8 +211,7 @@ function extractFeedImages(entry, base) {
     const medium = getAttr(block, "medium").toLowerCase();
     const url = getAttr(block, "url");
 
-    if (!url) continue;
-    if (medium === "video" || type.startsWith("video/")) continue;
+    if (!url || medium === "video" || type.startsWith("video/")) continue;
 
     if (!type || type.startsWith("image/") || /\.(jpe?g|png|webp|avif)(?:\?|$)/i.test(url)) {
       values.push(url);
@@ -229,20 +227,15 @@ function extractFeedImages(entry, base) {
 function extractLink(xml, base) {
   const normal = tag(xml, ["link"]);
 
-  if (normal && !normal.includes("<")) {
-    return safeUrl(normal, base);
-  }
+  if (normal && !normal.includes("<")) return safeUrl(normal, base);
 
   const links = [...xml.matchAll(/<link\b([^>]*)\/?\s*>/gi)];
 
   for (const match of links) {
-    const attrs = match[1];
-    const href = getAttr(attrs, "href");
-    const rel = getAttr(attrs, "rel") || "alternate";
+    const href = getAttr(match[1], "href");
+    const rel = getAttr(match[1], "rel") || "alternate";
 
-    if (href && rel !== "enclosure") {
-      return safeUrl(href, base);
-    }
+    if (href && rel !== "enclosure") return safeUrl(href, base);
   }
 
   return "";
@@ -373,21 +366,6 @@ function collectJsonLdImages(html, base) {
   return uniqueImageUrls(found, base);
 }
 
-function extractVideoFromHtml(html, base) {
-  const video =
-    getMetaValues(html, ["og:video:secure_url", "og:video", "twitter:player:stream"])
-      .map(value => safeUrl(value, base)).find(Boolean) || "";
-
-  if (video) {
-    return {
-      videoUrl: video,
-      videoType: getMetaValues(html, ["og:video:type"])[0] || ""
-    };
-  }
-
-  return {};
-}
-
 async function fetchArticleMetadata(link) {
   const url = safeUrl(link);
   if (!url) return {};
@@ -433,13 +411,9 @@ async function fetchArticleMetadata(link) {
     const description =
       getMetaValues(html, ["og:description", "description", "twitter:description"])[0] || "";
 
-    const video = extractVideoFromHtml(html, url);
-
     return {
       imageCandidates,
-      description: limit(description),
-      videoUrl: video.videoUrl || "",
-      videoType: video.videoType || ""
+      description: limit(description)
     };
   } catch {
     return {};
@@ -531,11 +505,6 @@ async function enrichAndDeduplicateImages(items) {
     ) {
       item.description = extra.description;
     }
-
-    if (!item.videoUrl && extra.videoUrl) {
-      item.videoUrl = extra.videoUrl;
-      item.videoType = extra.videoType || "";
-    }
   });
 
   for (const item of needsLookup) {
@@ -565,55 +534,78 @@ async function enrichAndDeduplicateImages(items) {
   return items;
 }
 
-/* AUTOMATISCHE BILDSUCHE ÜBER WIKIMEDIA COMMONS */
+/* BILDSUCHE: MEHRERE THEMEN UND SUCHBEGRIFFE */
 
-function commonsSearchQuery(item) {
-  let title = clean(item.title || "");
-
-  title = title
+function getImageSearchQueries(item) {
+  const title = clean(item.title || "")
     .replace(/[^\p{L}\p{N}\s-]/gu, " ")
-    .replace(/\b(der|die|das|ein|eine|und|oder|mit|von|für|nach|bei|in|am|im|an|auf|the|and|for|with|from|to)\b/gi, " ")
     .replace(/\s+/g, " ")
     .trim();
 
-  const words = title.split(" ").filter(word => word.length > 2);
-
-  if (words.length >= 2) {
-    return words.slice(0, 5).join(" ");
-  }
-
-  const categoryTerms = {
-    suedtirol: "South Tyrol Italy mountains",
-    italien: "Italy city landscape",
-    welt: "world news international",
-    sport: "sports stadium football"
+  const categoryQueries = {
+    suedtirol: [
+      "South Tyrol Dolomites Italy",
+      "South Tyrol Alps landscape",
+      "Bolzano Merano South Tyrol",
+      "Italian Alps mountain village"
+    ],
+    italien: [
+      "Italy city landscape",
+      "Italy architecture streets",
+      "Italian landscape",
+      "Rome Milan Italy"
+    ],
+    welt: [
+      "international news world city",
+      "world city skyline",
+      "international politics building",
+      "global economy business"
+    ],
+    sport: [
+      "football stadium match",
+      "sports stadium competition",
+      "football players field",
+      "sports competition"
+    ]
   };
 
-  return categoryTerms[item.category] || "news photography";
+  const words = title
+    .split(/\s+/)
+    .filter(word => word.length > 2)
+    .slice(0, 5);
+
+  const queries = [];
+
+  if (words.length >= 2) {
+    queries.push(words.join(" "));
+    queries.push(words.slice(0, 3).join(" "));
+  }
+
+  queries.push(...(categoryQueries[item.category] || ["news photography"]));
+
+  return [...new Set(queries)];
 }
 
-async function searchCommonsImage(item, alreadyUsed) {
-  const query = commonsSearchQuery(item);
-
-  const apiUrl = new URL("https://commons.wikimedia.org/w/api.php");
-
-  apiUrl.search = new URLSearchParams({
-    action: "query",
-    format: "json",
-    generator: "search",
-    gsrsearch: `filetype:bitmap ${query}`,
-    gsrnamespace: "6",
-    gsrlimit: "8",
-    prop: "imageinfo",
-    iiprop: "url|extmetadata",
-    iiurlwidth: "1000",
-    origin: "*"
-  }).toString();
-
+async function searchCommonsQuery(query, alreadyUsed) {
   try {
+    const apiUrl = new URL("https://commons.wikimedia.org/w/api.php");
+
+    apiUrl.search = new URLSearchParams({
+      action: "query",
+      format: "json",
+      generator: "search",
+      gsrsearch: `filetype:bitmap ${query}`,
+      gsrnamespace: "6",
+      gsrlimit: "15",
+      prop: "imageinfo",
+      iiprop: "url|extmetadata",
+      iiurlwidth: "1000"
+    }).toString();
+
     const response = await fetch(apiUrl, {
       headers: {
-        "User-Agent": "SuedtirolPlus/2.0 (news image search)"
+        "User-Agent": "SuedtirolPlus/2.0 (news image search)",
+        "Accept": "application/json"
       },
       signal: AbortSignal.timeout(COMMONS_TIMEOUT_MS)
     });
@@ -630,17 +622,19 @@ async function searchCommonsImage(item, alreadyUsed) {
       const metadata = info.extmetadata || {};
       const license = clean(metadata.LicenseShortName?.value || "").toLowerCase();
 
-      const isFreeLicense =
+      const allowed =
         license.includes("cc0") ||
         license.includes("public domain") ||
         license.includes("gemeinfrei");
 
-      if (!isFreeLicense) continue;
+      if (!allowed) continue;
 
       const image = safeUrl(info.thumburl || info.url);
+
       if (!isUsableImage(image)) continue;
 
       const key = imageKey(image);
+
       if (alreadyUsed.has(key)) continue;
 
       return {
@@ -651,7 +645,21 @@ async function searchCommonsImage(item, alreadyUsed) {
       };
     }
   } catch (error) {
-    console.error("Commons-Bildsuche:", error.message);
+    console.error("Commons-Suche:", error.message);
+  }
+
+  return null;
+}
+
+async function searchCommonsImage(item, alreadyUsed) {
+  const queries = getImageSearchQueries(item);
+
+  for (const query of queries) {
+    const result = await searchCommonsQuery(query, alreadyUsed);
+
+    if (result) {
+      return result;
+    }
   }
 
   return null;
@@ -666,7 +674,9 @@ async function addCommonsFallbackImages(items) {
     }
   }
 
-  const missing = items.filter(item => !item.image).slice(0, MAX_COMMONS_IMAGE_LOOKUPS);
+  const missing = items
+    .filter(item => !item.image)
+    .slice(0, MAX_COMMONS_IMAGE_LOOKUPS);
 
   await processWithLimit(missing, 3, async item => {
     const result = await searchCommonsImage(item, used);
@@ -695,9 +705,7 @@ async function addCommonsFallbackImages(items) {
 function splitText(value, maxLength = 750) {
   const text = clean(value);
 
-  if (text.length <= maxLength) {
-    return text ? [text] : [];
-  }
+  if (text.length <= maxLength) return text ? [text] : [];
 
   const chunks = [];
   let rest = text;
@@ -705,9 +713,7 @@ function splitText(value, maxLength = 750) {
   while (rest.length > maxLength) {
     let cut = rest.lastIndexOf(" ", maxLength);
 
-    if (cut < maxLength * 0.55) {
-      cut = maxLength;
-    }
+    if (cut < maxLength * 0.55) cut = maxLength;
 
     chunks.push(rest.slice(0, cut).trim());
     rest = rest.slice(cut).trim();
@@ -731,9 +737,7 @@ async function translateChunk(value, language) {
         signal: AbortSignal.timeout(8000)
       });
 
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
       const data = await response.json();
 
@@ -741,13 +745,9 @@ async function translateChunk(value, language) {
         ? data[0].map(part => part?.[0] || "").join("")
         : "";
 
-      if (translated.trim()) {
-        return clean(translated);
-      }
+      if (translated.trim()) return clean(translated);
     } catch (error) {
-      if (attempt === 1) {
-        console.error("Übersetzung:", error.message);
-      }
+      if (attempt === 1) console.error("Übersetzung:", error.message);
     }
   }
 
@@ -792,7 +792,7 @@ export default async function handler(req, res) {
 
     await enrichAndDeduplicateImages(items);
 
-    // Fehlende Bilder automatisch im Internet suchen
+    // Für fehlende Bilder mehrere passende Themen durchsuchen
     await addCommonsFallbackImages(items);
 
     const finalItems = await processWithLimit(
