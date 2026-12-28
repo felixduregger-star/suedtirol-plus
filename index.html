@@ -40,9 +40,9 @@ body.dark{
 body.small{font-size:14px}
 body.large{font-size:18px}
 body.xlarge{font-size:20px}
-button,input,select{font:inherit}
+button,input,select,textarea{font:inherit}
 button{cursor:pointer}
-button:focus-visible,input:focus-visible,select:focus-visible{
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
  outline:3px solid var(--green2);outline-offset:3px;
 }
 ::selection{background:#b9d69d;color:#173b29}
@@ -140,7 +140,7 @@ main{
 .pill.active{background:var(--green);color:white;border-color:var(--green)}
 #lastUpdated{color:var(--muted);font-size:11px;margin:17px 5px 0}
 
-/* KATEGORIE-ÜBERSCHRIFTEN */
+/* KATEGORIE */
 .section{margin:55px 0 65px;scroll-margin-top:25px}
 .section-head{
  display:flex;align-items:center;justify-content:space-between;gap:15px;
@@ -255,6 +255,12 @@ main{
  text-decoration:none;padding:15px 23px;border-radius:13px;font-weight:850;transition:.2s;
 }
 .source-link:hover{transform:translateY(-2px);box-shadow:0 8px 20px #173e2c30}
+.share-button{
+ display:inline-block;margin:30px 0 0 9px;background:var(--surface2);
+ color:var(--green2);border:1px solid var(--line);
+ padding:15px 23px;border-radius:13px;font-weight:850;
+}
+.share-button:hover{border-color:var(--green2)}
 
 /* EINSTELLUNGEN */
 footer{text-align:center;color:var(--muted);font-size:11px;padding:35px 20px 45px;letter-spacing:.3px}
@@ -288,6 +294,54 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:35px 20px 45p
 }
 body.no-animations *,body.no-animations *:before,body.no-animations *:after{transition:none!important;animation:none!important}
 
+/* FEHLER-MONSTER */
+#monsterButton{
+ position:fixed;right:18px;bottom:22px;z-index:60;
+ width:62px;height:62px;border:0;border-radius:22px;
+ background:linear-gradient(145deg,#b9e49b,#72b879);
+ box-shadow:0 8px 28px #173e2c40;
+ font-size:31px;display:grid;place-items:center;
+ transition:transform .2s,box-shadow .2s;
+}
+#monsterButton:hover{transform:translateY(-5px) rotate(-5deg);box-shadow:0 13px 32px #173e2c55}
+#monsterButton:after{
+ content:"Problem melden";position:absolute;right:0;bottom:70px;
+ white-space:nowrap;background:var(--surface);color:var(--text);
+ padding:8px 12px;border-radius:10px;font-size:11px;font-weight:800;
+ box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.2s;
+}
+#monsterButton:hover:after{opacity:1}
+#reportOverlay{
+ display:none;position:fixed;inset:0;z-index:80;
+ background:#0009;backdrop-filter:blur(5px);
+ align-items:center;justify-content:center;padding:18px;
+}
+#reportOverlay.open{display:flex}
+.report-box{
+ width:min(470px,100%);background:var(--surface);color:var(--text);
+ border:1px solid var(--line);border-radius:24px;padding:25px;
+ box-shadow:var(--shadow2);animation:reportIn .2s ease;
+}
+@keyframes reportIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.report-top{display:flex;align-items:center;gap:13px;margin-bottom:15px}
+.report-monster{font-size:38px}
+.report-top h2{margin:0;font-size:21px}
+.report-box p{color:var(--muted);font-size:13px;line-height:1.6}
+.report-box label{display:block;font-size:12px;font-weight:800;margin:15px 0 7px}
+.report-box select,.report-box textarea,.report-box input{
+ width:100%;padding:12px;border:1px solid var(--line);
+ border-radius:11px;background:var(--surface2);color:var(--text);
+}
+.report-box textarea{min-height:120px;resize:vertical}
+.report-actions{display:flex;gap:9px;margin-top:17px}
+.report-actions button{
+ flex:1;padding:13px;border-radius:11px;font-weight:850;border:1px solid var(--line);
+}
+#sendReport{background:var(--green);color:white;border-color:var(--green)}
+#cancelReport{background:var(--surface2);color:var(--text)}
+#reportStatus{min-height:18px;font-size:12px;color:var(--muted);margin-top:12px}
+.report-honeypot{position:absolute;left:-9999px;opacity:0}
+
 @media(max-width:1050px){.news-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){
  header{height:490px;min-height:490px}
@@ -316,6 +370,8 @@ body.no-animations *,body.no-animations *:before,body.no-animations *:after{tran
  #detail h1{font-size:32px;letter-spacing:-1px}
  .detail-text{font-size:15px}
  .drawer{padding:19px}
+ #monsterButton{width:55px;height:55px;right:13px;bottom:15px;border-radius:19px}
+ .report-box{padding:20px}
 }
 @media(prefers-reduced-motion:reduce){
  *,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
@@ -367,11 +423,8 @@ body.no-animations *,body.no-animations *:before,body.no-animations *:after{tran
     <div class="section-head">
      <div class="section-head-main">
       <div class="section-icon">🏔️</div>
-      <div>
-       <span class="section-kicker">Aus deiner Heimat</span>
-       <h2>Südtirol</h2>
-       <p>Politik, Gemeinden, Verkehr und das Leben zwischen den Dolomiten und dem Vinschgau.</p>
-      </div>
+      <div><span class="section-kicker">Aus deiner Heimat</span><h2>Südtirol</h2>
+       <p>Politik, Gemeinden, Verkehr und das Leben zwischen den Dolomiten und dem Vinschgau.</p></div>
      </div>
      <span class="section-count" id="count-suedtirol"></span>
     </div>
@@ -382,11 +435,8 @@ body.no-animations *,body.no-animations *:before,body.no-animations *:after{tran
     <div class="section-head">
      <div class="section-head-main">
       <div class="section-icon">🇮🇹</div>
-      <div>
-       <span class="section-kicker">Das Land im Überblick</span>
-       <h2>Italien</h2>
-       <p>Entscheidungen aus Rom, Entwicklungen aus den Regionen und Themen, die Italien bewegen.</p>
-      </div>
+      <div><span class="section-kicker">Das Land im Überblick</span><h2>Italien</h2>
+       <p>Entscheidungen aus Rom, Entwicklungen aus den Regionen und Themen, die Italien bewegen.</p></div>
      </div>
      <span class="section-count" id="count-italien"></span>
     </div>
@@ -397,11 +447,8 @@ body.no-animations *,body.no-animations *:before,body.no-animations *:after{tran
     <div class="section-head">
      <div class="section-head-main">
       <div class="section-icon">🌍</div>
-      <div>
-       <span class="section-kicker">International informiert</span>
-       <h2>Welt</h2>
-       <p>Internationale Politik, Wirtschaft und Ereignisse mit Bedeutung für unseren Alltag.</p>
-      </div>
+      <div><span class="section-kicker">International informiert</span><h2>Welt</h2>
+       <p>Internationale Politik, Wirtschaft und Ereignisse mit Bedeutung für unseren Alltag.</p></div>
      </div>
      <span class="section-count" id="count-welt"></span>
     </div>
@@ -412,11 +459,8 @@ body.no-animations *,body.no-animations *:before,body.no-animations *:after{tran
     <div class="section-head">
      <div class="section-head-main">
       <div class="section-icon">⚽</div>
-      <div>
-       <span class="section-kicker">Ergebnisse und Hintergründe</span>
-       <h2>Sport</h2>
-       <p>Spannende Wettkämpfe, große Teams und die wichtigsten Geschichten aus der Sportwelt.</p>
-      </div>
+      <div><span class="section-kicker">Ergebnisse und Hintergründe</span><h2>Sport</h2>
+       <p>Spannende Wettkämpfe, große Teams und die wichtigsten Geschichten aus der Sportwelt.</p></div>
      </div>
      <span class="section-count" id="count-sport"></span>
     </div>
@@ -433,10 +477,45 @@ body.no-animations *,body.no-animations *:before,body.no-animations *:after{tran
   <div id="videoArea"></div>
   <div class="detail-text" id="detailText"></div>
   <a class="source-link" id="detailLink" target="_blank" rel="noopener noreferrer">Originalbericht öffnen ↗</a>
+  <button class="share-button" id="shareArticleButton" onclick="shareCurrentArticle()">↗ Nachricht teilen</button>
  </article>
 </main>
 
 <footer>SÜDTIROL+ · Dein Nachrichtenüberblick · Alle Meldungen auf einen Blick</footer>
+
+<!-- FEHLER-MONSTER -->
+<button id="monsterButton" type="button" aria-label="Problem melden" onclick="openReport()">👾</button>
+
+<div id="reportOverlay" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+ <div class="report-box">
+  <div class="report-top">
+   <span class="report-monster">👾</span>
+   <div><h2 id="reportTitle">Das Fehler-Monster</h2><span style="font-size:11px;color:var(--muted)">Hilfe für SÜDTIROL+</span></div>
+  </div>
+  <p>Ist etwas kaputt oder funktioniert etwas nicht richtig? Beschreibe das Problem. Die Nachricht wird an den Entwickler geschickt.</p>
+  <form id="reportForm">
+   <label for="reportType">Worum geht es?</label>
+   <select id="reportType" name="type">
+    <option value="Fehler">Etwas funktioniert nicht</option>
+    <option value="Bilder">Bilder werden nicht angezeigt</option>
+    <option value="Nachrichten">Nachrichten fehlen oder sind falsch</option>
+    <option value="Darstellung">Darstellung oder Design</option>
+    <option value="Idee">Ich habe eine Verbesserungsidee</option>
+    <option value="Sonstiges">Sonstiges</option>
+   </select>
+   <label for="reportDescription">Was ist passiert?</label>
+   <textarea id="reportDescription" name="description" maxlength="2500" required placeholder="Beschreibe hier möglichst genau das Problem ..."></textarea>
+   <label for="reportName">Dein Name (freiwillig)</label>
+   <input id="reportName" name="name" maxlength="80" placeholder="Name (optional)">
+   <input class="report-honeypot" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+   <div class="report-actions">
+    <button type="button" id="cancelReport" onclick="closeReport()">Abbrechen</button>
+    <button type="submit" id="sendReport">Bericht senden</button>
+   </div>
+   <div id="reportStatus" role="status" aria-live="polite"></div>
+  </form>
+ </div>
+</div>
 
 <div class="overlay" id="settingsOverlay" onclick="if(event.target===this)closeSettings()">
  <aside class="drawer">
@@ -482,6 +561,7 @@ body.no-animations *,body.no-animations *:before,body.no-animations *:after{tran
    <h3>SONSTIGES</h3>
    <button class="setting-action" onclick="clearSearch()">⌕ Suchfeld leeren</button>
    <button class="setting-action" onclick="resetSettings()">↺ Einstellungen zurücksetzen</button>
+   <button class="setting-action" onclick="openReport();closeSettings()">👾 Problem oder Fehler melden</button>
    <button class="setting-action" onclick="sendFeedback()">✉ Feedback senden</button>
    <p style="font-size:12px;color:var(--muted)">SÜDTIROL+ · Dein Nachrichtenüberblick.</p>
   </div>
@@ -520,6 +600,7 @@ try{settings={...settings,...JSON.parse(localStorage.getItem("suedtirol_settings
 
 let allNews=[],currentView="all",refreshTimer=null;
 let savedHomeScrollY=0,savedHomeView="all",savedHomeSearch="",articleIsOpen=false;
+let currentArticle=null;
 let lastVisit=Number(localStorage.getItem("suedtirol_last_visit")||Date.now());
 
 /* BILDER-SUCHE */
@@ -583,29 +664,20 @@ async function findNewsImage(item){
  if(imageCache[id])return imageCache[id];
  if(imageSearchRunning.has(id))return "";
  imageSearchRunning.add(id);
-
  try{
   const terms=imageSearchTerms(item);
   if(!terms)return "";
-
   let results=await searchCommonsImages(terms);
-
-  /* Falls die exakte Suche nichts liefert, etwas allgemeiner suchen. */
   if(!results.length){
    const words=terms.split(/\s+/).filter(w=>w.length>3).slice(0,5).join(" ");
    if(words)results=await searchCommonsImages(words);
   }
-
-  /* Möglichst ein anderes Bild für jede Nachricht verwenden. */
   let chosen=results.find(x=>!usedFallbackImages.has(x.url));
   if(!chosen&&results.length)chosen=results[0];
-
   if(chosen){
    usedFallbackImages.add(chosen.url);
    imageCache[id]=chosen.url;
-   try{
-    localStorage.setItem(IMAGE_CACHE_KEY,JSON.stringify(imageCache));
-   }catch{}
+   try{localStorage.setItem(IMAGE_CACHE_KEY,JSON.stringify(imageCache))}catch{}
    return chosen.url;
   }
  }catch(error){
@@ -627,29 +699,18 @@ async function loadMissingNewsImages(){
    if(!id)continue;
    const url=await findNewsImage(item);
    if(!url)continue;
-
-   /* Artikelobjekt ergänzen, ohne vorhandene Bilder zu überschreiben. */
-   if(!safeUrl(item.image||item.imageUrl||item.image_url||item.thumbnail||"")){
-    item.image=url;
-   }
-
-   /* Bild in der bereits sichtbaren Karte einsetzen. */
+   if(!safeUrl(item.image||item.imageUrl||item.image_url||item.thumbnail||""))item.image=url;
    document.querySelectorAll(".image-placeholder[data-fallback-id]").forEach(placeholder=>{
     if(placeholder.dataset.fallbackId!==id)return;
     const img=document.createElement("img");
-    img.src=url;
-    img.alt="";
-    img.loading="lazy";
+    img.src=url;img.alt="";img.loading="lazy";
     img.onerror=()=>{img.replaceWith(makePlaceholderElement())};
     placeholder.replaceWith(img);
    });
-
-   /* Auch ein gerade geöffneter Artikel erhält das Bild. */
    const detail=document.getElementById("detailImage");
-   if(articleIsOpen&&document.getElementById("detailTitle").textContent===cleanText(item.title)){
+   if(articleIsOpen&&currentArticle&&getId(currentArticle)===id){
     detail.onerror=()=>{detail.style.display="none"};
-    detail.src=url;
-    detail.style.display="block";
+    detail.src=url;detail.style.display="block";
    }
   }
  });
@@ -727,7 +788,6 @@ function applySettings(){
  if(settings.font!=="normal")document.body.classList.add(settings.font);
  if(!settings.animations)document.body.classList.add("no-animations");
  document.querySelectorAll(".card").forEach(card=>card.classList.toggle("compact",!!settings.compact));
-
  const ids={
   theme:"themeSetting",font:"fontSetting",compact:"compactSetting",
   animations:"animationSetting",sort:"sortSetting",refresh:"refreshSetting",
@@ -840,7 +900,6 @@ function renderNews(){
   suedtirol:settings.showSuedtirol,italien:settings.showItaly,
   welt:settings.showWorld,sport:settings.showSport
  };
-
  cats.forEach(cat=>{
   document.getElementById("section-"+cat).style.display=visible[cat]?"":"none";
   let items=allNews.filter(item=>categoryOf(item)===cat);
@@ -850,21 +909,16 @@ function renderNews(){
    if(settings.hideRead&&isRead(item)&&currentView==="all")return false;
    return !query||(String(item.title)+" "+getDescription(item)+" "+(item.source||"")).toLowerCase().includes(query);
   });
-
   if(settings.sort==="oldest")items.sort((a,b)=>(Date.parse(a.date)||0)-(Date.parse(b.date)||0));
   else if(settings.sort==="source")items.sort((a,b)=>String(a.source||"").localeCompare(String(b.source||"")));
   else items.sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0));
-
   document.getElementById("count-"+cat).textContent=items.length+" Nachrichten";
   document.getElementById(cat).innerHTML=items.length?
    items.map(createCard).join(""):'<div class="empty">Keine Nachrichten in diesem Bereich.</div>';
  });
-
  document.querySelectorAll(".card").forEach(card=>card.classList.toggle("compact",!!settings.compact));
  document.getElementById("newsSections").style.display=currentView==="missed"?"none":"";
  updateViewButtons();
-
- /* Bilder ohne eigenes Artikelbild im Hintergrund suchen. */
  loadMissingNewsImages();
 }
 
@@ -886,7 +940,6 @@ function videoMarkup(item){
    if(/^\d+$/.test(id))embed="https://player.vimeo.com/video/"+id;
   }
  }catch{}
-
  if(embed){
   return `<div class="video-wrap"><h3>▶ Video zum Bericht</h3>
   <iframe class="video-frame" src="${escapeHTML(embed)}" title="Nachrichtenvideo"
@@ -908,45 +961,38 @@ function openArticle(encodedId){
  const id=decodeURIComponent(encodedId);
  const item=allNews.find(x=>getId(x)===id);
  if(!item)return;
-
  if(!articleIsOpen){
   savedHomeScrollY=window.scrollY;
   savedHomeView=currentView;
   savedHomeSearch=document.getElementById("searchInput").value;
  }
  articleIsOpen=true;
+ currentArticle=item;
  markRead(item);
-
  document.getElementById("homeView").style.display="none";
  document.getElementById("detail").style.display="block";
  document.getElementById("detailMeta").textContent=(item.source||"Nachrichten")+" · "+getDate(item);
  document.getElementById("detailTitle").textContent=cleanText(item.title);
  document.getElementById("detailText").textContent=getDescription(item);
-
  const image=document.getElementById("detailImage");
  const src=safeUrl(item.image||item.imageUrl||item.image_url||item.thumbnail||"");
  image.onerror=()=>{image.style.display="none";image.removeAttribute("src")};
  image.style.display=src?"block":"none";
  if(src)image.src=src;else image.removeAttribute("src");
-
  document.getElementById("videoArea").innerHTML=videoMarkup(item);
  const link=document.getElementById("detailLink");
  const url=safeUrl(item.link);
  link.href=url||"#";
  link.style.display=url?"inline-block":"none";
  window.scrollTo({top:0,behavior:"instant"});
-
- /* Wenn kein Bild vorhanden ist, auch für die Detailansicht suchen. */
  if(!src){
   findNewsImage(item).then(found=>{
-   if(found&&articleIsOpen&&document.getElementById("detailTitle").textContent===cleanText(item.title)){
-    image.src=found;
-    image.style.display="block";
+   if(found&&articleIsOpen&&currentArticle&&getId(currentArticle)===id){
+    image.src=found;image.style.display="block";
    }
   });
  }
 }
-
 function showHome(){
  document.getElementById("detail").style.display="none";
  document.getElementById("homeView").style.display="block";
@@ -956,7 +1002,7 @@ function showHome(){
  updateViewButtons();
  renderNews();
  articleIsOpen=false;
-
+ currentArticle=null;
  requestAnimationFrame(()=>{
   window.scrollTo({top:savedHomeScrollY,behavior:"instant"});
   requestAnimationFrame(()=>window.scrollTo({top:savedHomeScrollY,behavior:"instant"}));
@@ -984,7 +1030,6 @@ function showMissed(){
  document.getElementById("homeView").style.display="block";
  document.getElementById("detail").style.display="none";
  document.getElementById("newsSections").style.display="none";
-
  const panel=document.createElement("section");
  panel.id="missedPanel";panel.className="section";
  panel.innerHTML=`<div class="section-head">
@@ -1001,7 +1046,6 @@ function showDailyOverview(){
  document.getElementById("dailyPanel")?.remove();
  const items=allNews.filter(x=>(Date.parse(x.date)||0)>Date.now()-86400000)
   .sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0)).slice(0,10);
-
  const panel=document.createElement("section");
  panel.id="dailyPanel";panel.className="section";
  panel.innerHTML=`<div class="section-head">
@@ -1021,9 +1065,8 @@ function resetSettings(){
  applySettings();restartRefresh();renderNews();
  toast("Einstellungen zurückgesetzt");
 }
-function sendFeedback(){
- location.href="mailto:feedback@suedtirol-plus.example?subject=Feedback%20S%C3%9CDTIROL%2B";
-}
+function sendFeedback(){openReport()}
+
 async function toggleNotifications(enabled){
  if(!enabled){
   saveSetting("notifications",false);
@@ -1060,16 +1103,13 @@ async function loadNews(force=false){
   const items=Array.isArray(data)?data:(data.items||[]);
   const oldIds=new Set(allNews.map(getId));
   allNews=items;
-
   if(settings.notifications&&"Notification"in window&&Notification.permission==="granted"){
    const fresh=allNews.find(x=>!oldIds.has(getId(x)));
    if(fresh)new Notification("Neue Nachricht auf SÜDTIROL+",{body:cleanText(fresh.title)});
   }
-
   renderNews();
   document.getElementById("lastUpdated").textContent=
    "Zuletzt aktualisiert: "+new Date(data.updated||Date.now()).toLocaleString("de-DE");
-
   if(force)toast("Nachrichten aktualisiert");
  }catch(error){
   console.error(error);
@@ -1085,6 +1125,96 @@ async function loadNews(force=false){
   }
  }
 }
+
+/* ARTIKEL TEILEN */
+async function shareCurrentArticle(){
+ if(!currentArticle)return;
+ const title=cleanText(currentArticle.title||"SÜDTIROL+");
+ const url=safeUrl(currentArticle.link)||location.href;
+ const shareData={title:title,text:"Entdecke diese Nachricht auf SÜDTIROL+:",url:url};
+ try{
+  if(navigator.share&&navigator.canShare?.(shareData)){
+   await navigator.share(shareData);
+  }else{
+   await navigator.clipboard.writeText(title+" – "+url);
+   toast("Link wurde kopiert");
+  }
+ }catch(error){
+  if(error.name!=="AbortError"){
+   try{
+    await navigator.clipboard.writeText(title+" – "+url);
+    toast("Link wurde kopiert");
+   }catch{toast("Teilen ist auf diesem Gerät nicht verfügbar")}
+  }
+ }
+}
+
+/* FEHLER-MONSTER */
+function openReport(){
+ document.getElementById("reportOverlay").classList.add("open");
+ document.getElementById("reportStatus").textContent="";
+ document.body.style.overflow="hidden";
+ setTimeout(()=>document.getElementById("reportDescription").focus(),100);
+}
+function closeReport(){
+ document.getElementById("reportOverlay").classList.remove("open");
+ document.body.style.overflow="";
+}
+document.getElementById("reportOverlay").addEventListener("click",event=>{
+ if(event.target.id==="reportOverlay")closeReport();
+});
+document.addEventListener("keydown",event=>{
+ if(event.key==="Escape"){
+  closeReport();
+  closeSettings();
+ }
+});
+document.getElementById("reportForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const form=event.currentTarget;
+ const description=document.getElementById("reportDescription").value.trim();
+ const status=document.getElementById("reportStatus");
+ const sendButton=document.getElementById("sendReport");
+ if(description.length<8){
+  status.textContent="Bitte beschreibe das Problem etwas genauer.";
+  return;
+ }
+ if(form.website.value){
+  closeReport();
+  return;
+ }
+ sendButton.disabled=true;
+ sendButton.textContent="Wird gesendet ...";
+ status.textContent="Dein Bericht wird übermittelt ...";
+ const payload={
+  type:document.getElementById("reportType").value,
+  description:description,
+  name:document.getElementById("reportName").value.trim(),
+  page:location.href,
+  browser:navigator.userAgent,
+  screen:window.innerWidth+" × "+window.innerHeight,
+  timestamp:new Date().toISOString()
+ };
+ try{
+  const response=await fetch("/api/report",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(payload)
+  });
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||!result.success)throw new Error(result.error||"Versand fehlgeschlagen");
+  form.reset();
+  status.textContent="Vielen Dank! Dein Bericht wurde gesendet.";
+  toast("Fehlerbericht wurde gesendet");
+  setTimeout(closeReport,1600);
+ }catch(error){
+  console.error("Fehlerbericht:",error);
+  status.textContent="Der Bericht konnte nicht gesendet werden. Bitte versuche es später erneut.";
+ }finally{
+  sendButton.disabled=false;
+  sendButton.textContent="Bericht senden";
+ }
+});
 
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>{
  if(settings.theme==="auto")applySettings();
