@@ -371,6 +371,13 @@ let heroImages=[...HERO_FALLBACKS],heroBag=[],heroSearchStarted=false,heroLoadin
 let settings={theme:"light",font:"normal",compact:false,animations:true,sort:"newest",refresh:"15",hideRead:false,showSuedtirol:true,showItaly:true,showWorld:true,showSport:true,notifications:false};
 try{settings={...settings,...JSON.parse(localStorage.getItem("suedtirol_settings")||"{}")}}catch{}
 let allNews=[],currentView="all",refreshTimer=null;
+
+/* NEU: Merkt sich die Position und den Filter der Startseite. */
+let savedHomeScrollY=0;
+let savedHomeView="all";
+let savedHomeSearch="";
+let articleIsOpen=false;
+
 let lastVisit=Number(localStorage.getItem("suedtirol_last_visit")||Date.now());
 
 function saveSetting(key,value){settings[key]=value;localStorage.setItem("suedtirol_settings",JSON.stringify(settings))}
@@ -489,6 +496,7 @@ function createCard(item){
  <div class="card-buttons"><span class="read-more">Bericht lesen →</span><button class="icon-btn ${saved?"saved":""}" title="Merken" aria-label="Artikel merken" onclick="event.stopPropagation();toggleSaved(decodeURIComponent('${id}'))">${saved?"★":"☆"}</button></div>
  </div></article>`;
 }
+
 function renderNews(){
  const query=document.getElementById("searchInput").value.toLowerCase().trim();
  const cats=["suedtirol","italien","welt","sport"];
@@ -545,6 +553,15 @@ function videoMarkup(item){
 function openArticle(encodedId){
  const id=decodeURIComponent(encodedId),item=allNews.find(x=>getId(x)===id);
  if(!item)return;
+
+ /* NEU: Position und Ansicht sichern, bevor die Startseite verschwindet. */
+ if(!articleIsOpen){
+  savedHomeScrollY=window.scrollY;
+  savedHomeView=currentView;
+  savedHomeSearch=document.getElementById("searchInput").value;
+ }
+ articleIsOpen=true;
+
  markRead(item);
  document.getElementById("homeView").style.display="none";
  document.getElementById("detail").style.display="block";
@@ -558,15 +575,32 @@ function openArticle(encodedId){
  document.getElementById("videoArea").innerHTML=videoMarkup(item);
  const link=document.getElementById("detailLink"),url=safeUrl(item.link);
  link.href=url||"#";link.style.display=url?"inline-block":"none";
- window.scrollTo({top:0,behavior:"smooth"});
+
+ /* Nur die Artikelseite beginnt oben. */
+ window.scrollTo({top:0,behavior:"instant"});
 }
+
 function showHome(){
  document.getElementById("detail").style.display="none";
  document.getElementById("homeView").style.display="block";
+
+ /* NEU: Vorherige Filter- und Suchansicht wiederherstellen. */
+ currentView=savedHomeView;
+ document.getElementById("searchInput").value=savedHomeSearch;
  document.getElementById("newsSections").style.display="";
- currentView="all";updateViewButtons();renderNews();
- window.scrollTo({top:0,behavior:"smooth"});
+ updateViewButtons();
+ renderNews();
+ articleIsOpen=false;
+
+ /* Warten, bis die Startseite wieder aufgebaut ist, dann Position setzen. */
+ requestAnimationFrame(()=>{
+  window.scrollTo({top:savedHomeScrollY,behavior:"instant"});
+  requestAnimationFrame(()=>{
+   window.scrollTo({top:savedHomeScrollY,behavior:"instant"});
+  });
+ });
 }
+
 function updateViewButtons(){
  ["all","saved","unread"].forEach(v=>document.getElementById(v+"Button").classList.toggle("active",currentView===v));
 }
