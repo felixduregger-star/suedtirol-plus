@@ -3,26 +3,30 @@ const FEEDS = [
   {
     url: "https://www.stol.it/feed",
     source: "STOL",
-    category: "suedtirol"
+    category: "suedtirol",
+    language: null
   },
   {
     url: "https://www.rainews.it/rss/tutti",
     source: "Rai News",
-    category: "italien"
+    category: "italien",
+    language: "it"
   },
   {
     url: "https://www.tagesschau.de/xml/rss2",
     source: "Tagesschau",
-    category: "welt"
+    category: "welt",
+    language: null
   },
   {
     url: "https://www.euronews.com/rss?format=mrss&level=theme&name=sport",
     source: "Euronews",
-    category: "sport"
+    category: "sport",
+    language: "en"
   }
 ];
 
-const MAX_ITEMS_PER_FEED = 15;
+const MAX_ITEMS_PER_FEED = 10;
 
 function decodeEntities(value = "") {
   const entities = {
@@ -154,42 +158,31 @@ function parseFeed(xml, feed) {
 
   return entries
     .slice(0, MAX_ITEMS_PER_FEED)
-    .map(item => {
-      const title = cleanText(
-        extractTag(item, ["title"])
-      );
-
-      const description = limitText(
+    .map(item => ({
+      title: cleanText(extractTag(item, ["title"])),
+      description: limitText(
         extractTag(item, [
           "content:encoded",
           "description",
           "summary"
         ])
-      );
-
-      const link =
+      ),
+      link:
         decodeEntities(extractTag(item, ["link"])) ||
-        extractAttribute(item, ["link"], "href");
-
-      const date = cleanText(
+        extractAttribute(item, ["link"], "href"),
+      date: cleanText(
         extractTag(item, [
           "pubDate",
           "dc:date",
           "published",
           "updated"
         ])
-      );
-
-      return {
-        title,
-        description,
-        link,
-        date,
-        image: extractImage(item),
-        source: feed.source,
-        category: feed.category
-      };
-    })
+      ),
+      image: extractImage(item),
+      source: feed.source,
+      category: feed.category,
+      language: feed.language
+    }))
     .filter(item => item.title && item.link);
 }
 
@@ -207,9 +200,7 @@ async function fetchFeed(feed) {
       throw new Error(`Feed-Fehler ${response.status}`);
     }
 
-    const xml = await response.text();
-
-    return parseFeed(xml, feed);
+    return parseFeed(await response.text(), feed);
   } catch (error) {
     console.error(
       `Fehler bei ${feed.source}:`,
@@ -266,11 +257,8 @@ async function addMissingDescriptions(items) {
       item.description === "-")
   );
 
-  // Nur die ersten vier fehlenden Beschreibungen ergänzen.
-  const selected = missing.slice(0, 4);
-
   await Promise.all(
-    selected.map(async item => {
+    missing.slice(0, 4).map(async item => {
       const description = await fetchArticleDescription(item.link);
 
       if (description) {
@@ -282,16 +270,96 @@ async function addMissingDescriptions(items) {
   return items;
 }
 
-function finalizeItem(item) {
+async function translateText(text, language) {
+  const original = cleanText(text);
+
+  if (!original || !language) return original;
+
+  try {
+    const url =
+      "https://translate.googleapis.com/translate_a/single" +
+      "?client=gtx&sl=" + language +
+      "&tl=de&dt=t&q=" +
+      encodeURIComponent(original.slice(0, 1200));
+
+    const response = await fetch(url, {
+      signal: AbortSignal.timeout(8000)
+    });
+
+    if (!response.ok) {
+      throw new Error(`Übersetzungsfehler ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    const translated = Array.isArray(data?.[0])
+      ? data[0]
+          .map(part => part?.[0] || "")
+          .join("")
+      : "";
+
+    if (!translated.trim()) {
+      throw new Error("Leere Übersetzung");
+    }
+
+    return cleanText(translated);
+
+  } catch (error) {
+    console.error(
+      "Google-Übersetzung fehlgeschlagen:",
+      error.message
+    );
+
+    return original;
+  }
+}
+
+async function finalizeItem(item) {
+  const language = item.language;
+
+  const title = await translateText(
+    item.title,
+    language
+  );
+
+  const description = await translateText(
+    item.description,
+    language
+  );
+
   return {
-    title: cleanText(item.title),
-    description: limitText(item.description),
+    title,
+    description: limitText(description),
     link: decodeEntities(item.link),
     date: cleanText(item.date),
     image: decodeEntities(item.image),
     source: cleanText(item.source),
     category: cleanText(item.category)
   };
+}
+
+async function processWithLimit(items, limit = 3) {
+  const results = new Array(items.length);
+  let nextIndex = 0;
+
+  async function worker() {
+    while (true) {
+      const index = nextIndex++;
+
+      if (index >= items.length) return;
+
+      results[index] = await finalizeItem(items[index]);
+    }
+  }
+
+  await Promise.all(
+    Array.from(
+      { length: Math.min(limit, items.length) },
+      () => worker()
+    )
+  );
+
+  return results;
 }
 
 export default async function handler(req, res) {
@@ -309,14 +377,12 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Alle vier Nachrichtenquellen gleichzeitig laden.
     const feedResults = await Promise.all(
       FEEDS.map(fetchFeed)
     );
 
     let allItems = feedResults.flat();
 
-    // Doppelte Nachrichten entfernen.
     const seenLinks = new Set();
 
     allItems = allItems.filter(item => {
@@ -326,7 +392,6 @@ export default async function handler(req, res) {
       return true;
     });
 
-    // Neueste Nachrichten zuerst.
     allItems.sort((a, b) => {
       const dateA = Date.parse(a.date) || 0;
       const dateB = Date.parse(b.date) || 0;
@@ -334,10 +399,12 @@ export default async function handler(req, res) {
       return dateB - dateA;
     });
 
-    // Fehlende Südtirol-Texte begrenzt ergänzen.
     await addMissingDescriptions(allItems);
 
-    const finalItems = allItems.map(finalizeItem);
+    const finalItems = await processWithLimit(
+      allItems,
+      3
+    );
 
     return res.status(200).json({
       updated: new Date().toISOString(),
