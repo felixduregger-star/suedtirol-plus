@@ -7,7 +7,7 @@ function tag(xml,name){
 }
 function score(a,b){
  const stop=new Set(["der","die","das","und","oder","mit","für","von","bei","nach","über","the","and","for","with","from"]);
- const words=s=>new Set(clean(s).toLowerCase().replace(/[^\\p{L}\\p{N} ]/gu," ").split(/\\s+/).filter(w=>w.length>3&&!stop.has(w)));
+ const words=s=>new Set(clean(s).toLowerCase().replace(/[^\p{L}\p{N} ]/gu," ").split(/\\s+/).filter(w=>w.length>3&&!stop.has(w)));
  const x=words(a),y=words(b);if(!x.size||!y.size)return 0;
  let n=0;for(const w of x)if(y.has(w))n++;
  return n/Math.min(x.size,8);
@@ -19,14 +19,30 @@ function sentenceBlocks(text){
  if(current.length)blocks.push(current.join(" "));
  return blocks;
 }
+
+async function fetchPageText(link){
+ if(!link)return "";
+ try{
+  const u=new URL(link);
+  if(!["http:","https:"].includes(u.protocol))return "";
+  const response=await fetch(u.href,{headers:{"User-Agent":"Mozilla/5.0 (compatible; SuedtirolPlus/2.0)","Accept":"text/html"},redirect:"follow",signal:AbortSignal.timeout(9000)});
+  if(!response.ok)return "";
+  const html=await response.text();
+  const article=(html.match(/<(?:article|main)\b[\s\S]*?<\/(?:article|main)>/i)||[])[0]||html;
+  const paragraphs=[...article.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map(m=>clean(m[1])).filter(p=>p.length>55);
+  return [...new Set(paragraphs)].join("\n\n").slice(0,10000);
+ }catch(error){console.error("Originalartikel:",error.message);return "";}
+}
+
 export default async function handler(req,res){
  res.setHeader("Cache-Control","s-maxage=180, stale-while-revalidate=300");
  if(req.method!=="POST")return res.status(405).json({error:"Methode nicht erlaubt"});
  let body=req.body;if(typeof body==="string"){try{body=JSON.parse(body)}catch{return res.status(400).json({error:"Ungültige Anfrage"})}}
  const title=clean(body?.title||"").slice(0,300);
  const description=clean(body?.description||"").slice(0,7000);
+ const link=clean(body?.link||"");
  if(!title)return res.status(400).json({error:"Titel fehlt"});
- const q=encodeURIComponent('"'+title+'"');
+ const q=encodeURIComponent(title);
  const url="https://news.google.com/rss/search?q="+q+"&hl=de&gl=IT&ceid=IT:de";
  let items=[];
  try{
@@ -40,8 +56,10 @@ export default async function handler(req,res){
    }).filter(x=>x.text.length>70&&x.score>=0.25).sort((a,b)=>b.score-a.score).slice(0,8);
   }
  }catch(error){console.error("Artikelrecherche:",error.message)}
+ const pageText=await fetchPageText(link);
  const pieces=[];
  if(description.length>90)pieces.push(description);
+ if(pageText.length>120)pieces.push(pageText);
  for(const item of items){
   if(item.text.length>70&&!pieces.some(p=>score(p,item.text)>0.7))pieces.push(item.text);
  }
