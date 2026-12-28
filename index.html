@@ -1099,7 +1099,7 @@ async function openArticle(encodedId){
  link.href=url||"#";link.style.display=url?"inline-block":"none";
  window.scrollTo({top:0,behavior:"instant"});
  try{
-  const response=await fetch("/api/article",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:item.title,description:item.description||item.summary||item.content||item.contentSnippet||""}),signal:AbortSignal.timeout(20000)});
+  const response=await fetch("/api/article",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:item.title,description:item.description||item.summary||item.content||item.contentSnippet||"",link:item.link||""}),signal:AbortSignal.timeout(20000)});
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||"Bericht konnte nicht erstellt werden");
   if(articleIsOpen&&currentArticle&&getId(currentArticle)===id)detailText.textContent=data.report||createFallbackReport(item);
