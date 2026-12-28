@@ -1066,26 +1066,47 @@ function videoMarkup(item){
  return "";
 }
 
-/* LOKALER ERSATZBERICHT, WENN DIE KI-API NICHT VERFÜGBAR IST */
+/* Eigener Nachrichtenbericht aus zusammengeführten Informationen */
 function createFallbackReport(item){
- const title=cleanText(item.title||"Diese Nachricht");
- const source=cleanText(item.source||"der Nachrichtenquelle");
- const raw=item.description||item.summary||item.content||item.contentSnippet||"";
- const summary=cleanText(raw);
- const paragraphs=[
-  "SÜDTIROL+ – Ausführlicher Überblick",
-  title,
-  "Die Meldung stammt von "+source+". Da die automatische Recherche gerade nicht verfügbar ist, fasst SÜDTIROL+ hier die Informationen zusammen, die bereits zum Artikel vorliegen."
- ];
- if(summary){
-  paragraphs.push("Worum geht es?\n"+summary);
-  paragraphs.push("Hintergrund und Einordnung\nDie vorliegenden Angaben zeigen, welche Entwicklung oder welches Ereignis im Mittelpunkt der Nachricht steht. Für eine sachliche Einordnung ist es wichtig, die genannten Fakten von Einschätzungen und noch offenen Fragen zu unterscheiden. Zusätzliche Einzelheiten oder Reaktionen werden bewusst nicht ergänzt, wenn sie nicht in der verfügbaren Artikelbeschreibung enthalten sind.");
-  paragraphs.push("Was ist noch wichtig?\nFür ein vollständiges Bild lohnt sich der Originalbericht. Dort können weitere Details, genaue Angaben und spätere Aktualisierungen enthalten sein. Über den Link oben gelangst du direkt zur Quelle.");
- }else{
-  paragraphs.push("Zu dieser Nachricht liegt momentan keine ausreichende Artikelbeschreibung vor. Deshalb können wir keine verlässlichen Einzelheiten ergänzen, ohne etwas zu erfinden. Öffne bitte den Originalbericht über den Link oben, um den vollständigen Inhalt zu lesen.");
+ const raw=cleanText(item.description||item.summary||"");
+ return raw||"Zu dieser Nachricht liegen momentan noch keine ausreichenden Informationen vor.";
+}
+async function openArticle(encodedId){
+ const id=decodeURIComponent(encodedId);
+ const item=allNews.find(x=>getId(x)===id);
+ if(!item)return;
+ if(!articleIsOpen){
+  savedHomeScrollY=window.scrollY;savedHomeView=currentView;
+  savedHomeSearch=document.getElementById("searchInput").value;
  }
- paragraphs.push("Hinweis: Dieser Ersatztext wurde aus den bereits verfügbaren Angaben der Nachricht zusammengestellt. Er ist keine zusätzliche Recherche und enthält bewusst keine unbestätigten Informationen.");
- return paragraphs.join("\n\n");
+ articleIsOpen=true;currentArticle=item;markRead(item);
+ document.getElementById("homeView").style.display="none";
+ document.getElementById("detail").style.display="block";
+ document.getElementById("detailMeta").textContent=getDate(item);
+ document.getElementById("detailTitle").textContent=cleanText(item.title);
+ const detailText=document.getElementById("detailText");
+ detailText.textContent="Der ausführliche Nachrichtenbericht wird erstellt …";
+ const oldSources=document.getElementById("aiSources");if(oldSources)oldSources.remove();
+ const image=document.getElementById("detailImage");
+ const src=safeUrl(item.image||item.imageUrl||item.image_url||item.thumbnail||"");
+ image.onerror=()=>{image.style.display="none";image.removeAttribute("src")};
+ image.style.display=src?"block":"none";if(src)image.src=src;else image.removeAttribute("src");
+ document.getElementById("videoArea").innerHTML=videoMarkup(item);
+ const link=document.getElementById("detailLink"),url=safeUrl(item.link);
+ link.href=url||"#";link.style.display=url?"inline-block":"none";
+ window.scrollTo({top:0,behavior:"instant"});
+ try{
+  const response=await fetch("/api/article",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:item.title,description:item.description||""})});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"Bericht konnte nicht erstellt werden");
+  if(articleIsOpen&&currentArticle&&getId(currentArticle)===id)detailText.textContent=data.report||createFallbackReport(item);
+ }catch(error){
+  console.error("Bericht:",error);
+  if(articleIsOpen&&currentArticle&&getId(currentArticle)===id)detailText.textContent=createFallbackReport(item);
+ }
+ if(!src)findNewsImage(item).then(found=>{
+  if(found&&articleIsOpen&&currentArticle&&getId(currentArticle)===id){image.src=found;image.style.display="block";}
+ });
 }
 
 /* AUSFÜHRLICHE KI-RECHERCHE BEIM ÖFFNEN */
