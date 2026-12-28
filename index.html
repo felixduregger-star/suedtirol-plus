@@ -1194,13 +1194,7 @@ async function openArticle(encodedId){
   console.error("KI-Recherche – genauer Fehler:",error);
 
   if(articleIsOpen&&currentArticle&&getId(currentArticle)===id){
-   detailText.textContent=
-    "Der ausführliche Bericht konnte nicht erstellt werden.\n\n"+
-    "GENAUE FEHLERMELDUNG:\n"+
-    (error&&error.message?error.message:String(error))+
-    "\n\nBitte schicke mir genau diese Fehlermeldung. "+
-    "Damit können wir das Problem gezielt beheben.\n\n"+
-    "Du kannst inzwischen den Originalbericht über den Link oben öffnen.";
+   detailText.textContent=createFallbackReport(item);
   }
  }
 
