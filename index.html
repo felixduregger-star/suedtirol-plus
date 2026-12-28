@@ -11,21 +11,29 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif;transition:background .25s,color .25s}
 body.dark{--bg:#111a16;--surface:#1b2821;--text:#edf4ee;--muted:#aab8ae;--green:#a4d3b5;--green2:#79b991;--line:#304037;--shadow:0 8px 28px #0003}
-body.small{font-size:14px}body.large{font-size:18px}body.xlarge{font-size:20px}
-button,input,select{font:inherit}button{cursor:pointer}
+body.small{font-size:14px}
+body.large{font-size:18px}
+body.xlarge{font-size:20px}
+button,input,select{font:inherit}
+button{cursor:pointer}
+
 header{height:470px;position:relative;overflow:hidden;background:#314b3d}
-.hero-image{position:absolute;inset:0;background-size:cover;background-position:center 45%;transition:opacity .8s}
-header:before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#081810a8,#08181020 85%)}
-header:after{content:"";position:absolute;z-index:2;left:0;right:0;bottom:0;height:210px;background:linear-gradient(to bottom,transparent 0%,color-mix(in srgb,var(--bg) 15%,transparent) 25%,color-mix(in srgb,var(--bg) 65%,transparent) 58%,var(--bg) 100%)}
+.hero-image{position:absolute;inset:0;background-size:cover;background-position:center 45%;opacity:1;transform:scale(1.015);transition:opacity 1.1s ease-in-out,transform 1.5s ease}
+header:before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(8,24,16,.48),rgba(8,24,16,.08) 85%)}
+header:after{content:"";position:absolute;z-index:2;left:0;right:0;bottom:0;height:250px;background:linear-gradient(to bottom,transparent 0%,color-mix(in srgb,var(--bg) 8%,transparent) 35%,color-mix(in srgb,var(--bg) 42%,transparent) 65%,color-mix(in srgb,var(--bg) 82%,transparent) 85%,var(--bg) 100%);pointer-events:none}
 .hero-inner{position:relative;z-index:3;max-width:1180px;margin:auto;padding:25px 24px}
 .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.logo{font-size:25px;font-weight:900;letter-spacing:2px;color:white}.logo span{color:#c7e0b5}
+.logo{font-size:25px;font-weight:900;letter-spacing:2px;color:white}
+.logo span{color:#c7e0b5}
 .top-actions{display:flex;gap:9px}
 .top-actions button{border:1px solid #ffffff70;background:#ffffff20;color:white;border-radius:30px;padding:10px 14px;backdrop-filter:blur(8px)}
 .hero-copy{margin-top:110px;max-width:650px;color:white}
 .eyebrow{font-size:12px;letter-spacing:3px;font-weight:bold;color:#d4e7d0}
 .hero-copy h1{font-size:clamp(38px,6vw,66px);line-height:1.02;margin:14px 0}
 .hero-copy p{font-size:17px;line-height:1.6;color:#edf2ed;max-width:510px}
+.hero-credit{position:absolute;z-index:4;right:16px;bottom:15px;font-size:10px;color:#fff;background:#0005;padding:5px 8px;border-radius:10px;text-decoration:none}
+.hero-credit:hover{text-decoration:underline}
+
 main{max-width:1180px;margin:-8px auto 70px;padding:0 24px;position:relative;z-index:4}
 .toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:22px}
 .search{flex:1;min-width:190px;background:var(--surface);border:1px solid var(--line);border-radius:30px;padding:12px 17px;color:var(--text);outline:none}
@@ -50,7 +58,8 @@ main{max-width:1180px;margin:-8px auto 70px;padding:0 24px;position:relative;z-i
 .card p{font-size:14px;line-height:1.55;color:var(--muted);margin:0 0 15px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .card-buttons{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .read-more,.icon-btn{border:0;background:transparent;color:var(--green2);font-weight:bold;padding:7px 0}
-.icon-btn{font-size:19px;padding:5px 8px}.icon-btn.saved{color:#d39a2e}
+.icon-btn{font-size:19px;padding:5px 8px}
+.icon-btn.saved{color:#d39a2e}
 .empty{padding:35px;text-align:center;background:var(--surface);border:1px dashed var(--line);border-radius:16px;color:var(--muted)}
 #detail{display:none;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,4vw,42px);box-shadow:var(--shadow)}
 #detail .back{border:0;background:transparent;color:var(--green2);font-weight:bold;padding:0 0 20px}
@@ -91,6 +100,7 @@ body.no-animations *,body.no-animations *:before,body.no-animations *:after{tran
 <body>
 <header>
   <div class="hero-image" id="heroImage"></div>
+  <a class="hero-credit" id="heroCredit" href="https://commons.wikimedia.org/" target="_blank" rel="noopener noreferrer">Bildquelle: Wikimedia Commons</a>
   <div class="hero-inner">
     <div class="topbar">
       <div class="logo">SÜDTIROL<span>+</span></div>
@@ -183,10 +193,28 @@ body.no-animations *,body.no-animations *:before,body.no-animations *:after{tran
 
 <script>
 const API_URL="/api/news";
-const HERO_IMAGES=[
- "https://images.unsplash.com/photo-1564574661984-c79e1addf235?auto=format&fit=crop&w=2200&q=85",
- "https://images.unsplash.com/photo-1577555729254-3273471da3b2?auto=format&fit=crop&w=2200&q=85"
+
+let HERO_IMAGES=[
+ "https://images.unsplash.com/photo-1577555729254-3273471da3b2?auto=format&fit=crop&w=2200&q=85",
+ "https://images.unsplash.com/photo-1692085450034-3e7b05de83ed?auto=format&fit=crop&w=2200&q=85",
+ "https://images.unsplash.com/photo-1793945870608-fa325f7faed5?auto=format&fit=crop&w=2200&q=85",
+ "https://images.unsplash.com/photo-1534106474077-f9e9c6f5a47c?auto=format&fit=crop&w=2200&q=85",
+ "https://images.unsplash.com/photo-1580118797218-2413f9d2e36b?auto=format&fit=crop&w=2200&q=85"
 ];
+
+const HERO_SEARCHES=[
+ "South Tyrol Dolomites landscape",
+ "Alto Adige mountain landscape",
+ "South Tyrol mountains",
+ "Dolomites South Tyrol lake",
+ "Seiser Alm South Tyrol",
+ "South Tyrol Merano landscape"
+];
+
+let heroImageData=[];
+let heroBag=[];
+let heroLoading=false;
+
 const defaults={theme:"light",font:"normal",compact:false,animations:true,sort:"newest",refresh:"15",hideRead:false,showSuedtirol:true,showItaly:true,showWorld:true,showSport:true,notifications:false};
 let settings={...defaults};
 try{settings={...defaults,...JSON.parse(localStorage.getItem("suedtirol_settings")||"{}")}}catch{}
@@ -194,12 +222,105 @@ let allNews=[],currentView="all",refreshTimer=null,lastVisit=Number(localStorage
 
 function saveSetting(key,value){settings[key]=value;localStorage.setItem("suedtirol_settings",JSON.stringify(settings))}
 function toast(message){const el=document.getElementById("toast");el.textContent=message;el.style.display="block";clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.style.display="none",2500)}
-function chooseHero(){
- let last=Number(sessionStorage.getItem("suedtirol_hero")??-1),next=Math.floor(Math.random()*HERO_IMAGES.length);
- if(HERO_IMAGES.length>1&&next===last)next=(next+1)%HERO_IMAGES.length;
- sessionStorage.setItem("suedtirol_hero",String(next));
- document.getElementById("heroImage").style.backgroundImage=`url("${HERO_IMAGES[next]}")`;
+
+function shuffleArray(array){
+ const result=[...array];
+ for(let i=result.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [result[i],result[j]]=[result[j],result[i]];
+ }
+ return result;
 }
+
+async function searchCommonsImages(search){
+ const url="https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch="+encodeURIComponent(search+" filetype:bitmap")+"&gsrlimit=20&prop=imageinfo|info&inprop=url&iiprop=url|extmetadata&iiurlwidth=2200&format=json&origin=*";
+ const response=await fetch(url);
+ if(!response.ok)throw new Error("Wikimedia-Suche fehlgeschlagen");
+ const data=await response.json();
+ return Object.values(data.query?.pages||{}).map(page=>{
+  const info=page.imageinfo?.[0];
+  if(!info?.thumburl)return null;
+  const meta=info.extmetadata||{};
+  const artist=meta.Artist?.value||"";
+  const license=meta.LicenseShortName?.value||"";
+  return {
+   url:info.thumburl,
+   page:page.fullurl||"https://commons.wikimedia.org/",
+   credit:artist.replace(/<[^>]*>/g,"").trim(),
+   license:license.replace(/<[^>]*>/g,"").trim()
+  };
+ }).filter(Boolean);
+}
+
+async function loadHeroImages(){
+ if(heroLoading)return;
+ heroLoading=true;
+ try{
+  const results=await Promise.allSettled(HERO_SEARCHES.map(searchCommonsImages));
+  const found=results.filter(result=>result.status==="fulfilled").flatMap(result=>result.value);
+  const unique=new Map();
+  found.forEach(item=>{
+   if(item.url&&!unique.has(item.url))unique.set(item.url,item);
+  });
+  heroImageData=[...unique.values()];
+  if(heroImageData.length){
+   heroBag=shuffleArray(heroImageData);
+  }
+  console.log("Zusätzliche Startbilder gefunden:",heroImageData.length);
+ }catch(error){
+  console.warn("Zusätzliche Startbilder konnten nicht geladen werden:",error);
+ }finally{
+  heroLoading=false;
+ }
+}
+
+function getNextHero(){
+ const last=sessionStorage.getItem("suedtirol_hero");
+ if(heroBag.length===0){
+  const pool=heroImageData.length?heroImageData:HERO_IMAGES.map(url=>({url,page:"https://commons.wikimedia.org/",credit:"",license:""}));
+  heroBag=shuffleArray(pool);
+  if(heroBag.length>1&&heroBag[heroBag.length-1].url===last){
+   heroBag.unshift(heroBag.pop());
+  }
+ }
+ return heroBag.pop();
+}
+
+function chooseHero(){
+ const next=getNextHero();
+ if(!next)return;
+ const image=new Image();
+
+ image.onload=()=>{
+  const hero=document.getElementById("heroImage");
+  hero.style.opacity="0";
+  setTimeout(()=>{
+   hero.style.backgroundImage=`url("${next.url}")`;
+   hero.style.opacity="1";
+   hero.style.transform="scale(1)";
+   sessionStorage.setItem("suedtirol_hero",next.url);
+
+   const credit=document.getElementById("heroCredit");
+   if(next.page)credit.href=next.page;
+   let label="Bildquelle: Wikimedia Commons";
+   if(next.credit)label+=" · "+next.credit;
+   if(next.license)label+=" · "+next.license;
+   credit.textContent=label;
+  },450);
+ };
+
+ image.onerror=()=>{
+  console.warn("Startbild nicht verfügbar:",next.url);
+  if(heroBag.length>0)chooseHero();
+  else{
+   heroImageData=heroImageData.filter(item=>item.url!==next.url);
+   HERO_IMAGES=HERO_IMAGES.filter(url=>url!==next.url);
+   if(heroImageData.length||HERO_IMAGES.length)chooseHero();
+  }
+ };
+ image.src=next.url;
+}
+
 function applySettings(){
  document.body.classList.remove("dark","small","large","xlarge","no-animations");
  let theme=settings.theme;
@@ -209,7 +330,12 @@ function applySettings(){
  if(!settings.animations)document.body.classList.add("no-animations");
  document.querySelectorAll(".card").forEach(card=>card.classList.toggle("compact",!!settings.compact));
  const ids={theme:"themeSetting",font:"fontSetting",compact:"compactSetting",animations:"animationSetting",sort:"sortSetting",refresh:"refreshSetting",hideRead:"hideReadSetting",showSuedtirol:"showSuedtirol",showItaly:"showItaly",showWorld:"showWorld",showSport:"showSport",notifications:"notifySetting"};
- Object.entries(ids).forEach(([key,id])=>{const el=document.getElementById(id);if(!el)return;if(el.type==="checkbox")el.checked=!!settings[key];else el.value=settings[key]});
+ Object.entries(ids).forEach(([key,id])=>{
+  const el=document.getElementById(id);
+  if(!el)return;
+  if(el.type==="checkbox")el.checked=!!settings[key];
+  else el.value=settings[key];
+ });
 }
 function openSettings(){document.getElementById("settingsOverlay").classList.add("open")}
 function closeSettings(){document.getElementById("settingsOverlay").classList.remove("open")}
@@ -218,10 +344,28 @@ function setStore(key,value){localStorage.setItem(key,JSON.stringify(value))}
 function getId(item){return String(item.link||item.title||"")}
 function isSaved(item){return getStore("suedtirol_favs").includes(getId(item))}
 function isRead(item){return getStore("suedtirol_read").includes(getId(item))}
-function toggleSaved(id){let list=getStore("suedtirol_favs");list=list.includes(id)?list.filter(x=>x!==id):[...list,id];setStore("suedtirol_favs",list);renderNews();toast(list.includes(id)?"In Merkliste gespeichert":"Aus Merkliste entfernt")}
-function markRead(item){let list=getStore("suedtirol_read"),id=getId(item);if(!list.includes(id)){list.push(id);setStore("suedtirol_read",list)}}
-function cleanText(value){const el=document.createElement("textarea");el.innerHTML=String(value||"");return el.value.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim()}
-function safeUrl(value){try{const u=new URL(value,location.href);return ["http:","https:"].includes(u.protocol)?u.href:""}catch{return ""}}
+function toggleSaved(id){
+ let list=getStore("suedtirol_favs");
+ list=list.includes(id)?list.filter(x=>x!==id):[...list,id];
+ setStore("suedtirol_favs",list);
+ renderNews();
+ toast(list.includes(id)?"In Merkliste gespeichert":"Aus Merkliste entfernt");
+}
+function markRead(item){
+ let list=getStore("suedtirol_read"),id=getId(item);
+ if(!list.includes(id)){list.push(id);setStore("suedtirol_read",list)}
+}
+function cleanText(value){
+ const el=document.createElement("textarea");
+ el.innerHTML=String(value||"");
+ return el.value.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
+}
+function safeUrl(value){
+ try{
+  const u=new URL(value,location.href);
+  return ["http:","https:"].includes(u.protocol)?u.href:"";
+ }catch{return ""}
+}
 function categoryOf(item){
  const c=String(item.category||"").toLowerCase(),s=String(item.source||"").toLowerCase();
  if(c.includes("sport")||s.includes("sport"))return "sport";
@@ -233,8 +377,13 @@ function categoryOf(item){
  return "welt";
 }
 function getDescription(item){return cleanText(item.description||item.summary||"Für diesen Bericht liegt derzeit keine ausführlichere Zusammenfassung vor.")}
-function getDate(item){const d=new Date(item.date||"");return isNaN(d.getTime())?"":d.toLocaleString("de-DE",{dateStyle:"medium",timeStyle:"short"})}
-function escapeHTML(str){return String(str||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function getDate(item){
+ const d=new Date(item.date||"");
+ return isNaN(d.getTime())?"":d.toLocaleString("de-DE",{dateStyle:"medium",timeStyle:"short"});
+}
+function escapeHTML(str){
+ return String(str||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
 function imageMarkup(item){
  const image=safeUrl(item.image||"");
  if(!image)return '<div class="image-placeholder"><b>🏔</b><span>SÜDTIROL+</span></div>';
@@ -297,7 +446,8 @@ function videoMarkup(item){
  return `<div class="video-wrap"><h3>▶ Video zum Bericht</h3><a href="${escapeHTML(raw)}" target="_blank" rel="noopener noreferrer">Video auf der Originalseite ansehen ↗</a><div class="video-note">Das Video wird auf der Website des Anbieters geöffnet.</div></div>`;
 }
 function openArticle(encodedId){
- const id=decodeURIComponent(encodedId),item=allNews.find(x=>getId(x)===id);if(!item)return;
+ const id=decodeURIComponent(encodedId),item=allNews.find(x=>getId(x)===id);
+ if(!item)return;
  markRead(item);
  document.getElementById("homeView").style.display="none";
  document.getElementById("detail").style.display="block";
@@ -305,56 +455,99 @@ function openArticle(encodedId){
  document.getElementById("detailTitle").textContent=cleanText(item.title);
  document.getElementById("detailText").textContent=getDescription(item);
  const image=document.getElementById("detailImage"),src=safeUrl(item.image||"");
- image.style.display=src?"block":"none";if(src)image.src=src;
+ image.style.display=src?"block":"none";
+ if(src)image.src=src;
  document.getElementById("videoArea").innerHTML=videoMarkup(item);
  const link=document.getElementById("detailLink"),url=safeUrl(item.link);
- link.href=url||"#";link.style.display=url?"inline-block":"none";
+ link.href=url||"#";
+ link.style.display=url?"inline-block":"none";
  window.scrollTo({top:0,behavior:"smooth"});
 }
 function showHome(){
  document.getElementById("detail").style.display="none";
  document.getElementById("homeView").style.display="block";
  document.getElementById("newsSections").style.display="";
- currentView="all";updateViewButtons();renderNews();window.scrollTo({top:0,behavior:"smooth"});
+ currentView="all";
+ updateViewButtons();
+ renderNews();
+ window.scrollTo({top:0,behavior:"smooth"});
 }
-function updateViewButtons(){["all","saved","unread"].forEach(v=>document.getElementById(v+"Button").classList.toggle("active",currentView===v))}
-function setView(view){currentView=view;updateViewButtons();renderNews();closeSettings();window.scrollTo({top:420,behavior:"smooth"})}
+function updateViewButtons(){
+ ["all","saved","unread"].forEach(v=>document.getElementById(v+"Button").classList.toggle("active",currentView===v));
+}
+function setView(view){
+ currentView=view;
+ updateViewButtons();
+ renderNews();
+ closeSettings();
+ window.scrollTo({top:420,behavior:"smooth"});
+}
 function showMissed(){
  closeSettings();
  const items=allNews.filter(x=>(Date.parse(x.date)||0)>lastVisit&&!isRead(x));
- document.getElementById("homeView").style.display="block";document.getElementById("detail").style.display="none";
+ document.getElementById("homeView").style.display="block";
+ document.getElementById("detail").style.display="none";
  document.getElementById("newsSections").style.display="none";
  document.getElementById("missedPanel")?.remove();
- const panel=document.createElement("section");panel.id="missedPanel";panel.className="section";
+ const panel=document.createElement("section");
+ panel.id="missedPanel";
+ panel.className="section";
  panel.innerHTML=`<div class="section-head"><h2>📰 Was du verpasst hast</h2><button class="pill" onclick="document.getElementById('missedPanel').remove();renderNews()">Zurück</button></div><div class="news-grid">${items.length?items.map(createCard).join(""):'<div class="empty">Keine neuen ungelesenen Nachrichten.</div>'}</div>`;
- document.getElementById("newsSections").before(panel);panel.scrollIntoView({behavior:"smooth"});
+ document.getElementById("newsSections").before(panel);
+ panel.scrollIntoView({behavior:"smooth"});
 }
 function showDailyOverview(){
- closeSettings();document.getElementById("dailyPanel")?.remove();
+ closeSettings();
+ document.getElementById("dailyPanel")?.remove();
  const items=allNews.filter(x=>(Date.parse(x.date)||0)>Date.now()-86400000).slice(0,10);
- const panel=document.createElement("section");panel.id="dailyPanel";panel.className="section";
+ const panel=document.createElement("section");
+ panel.id="dailyPanel";
+ panel.className="section";
  panel.innerHTML=`<div class="section-head"><h2>☀️ Dein Tagesüberblick</h2><button class="pill" onclick="document.getElementById('dailyPanel').remove()">Schließen</button></div><div class="empty" style="text-align:left"><p>Die neuesten Meldungen der letzten 24 Stunden:</p>${items.length?'<ol>'+items.map(x=>'<li style="margin:10px 0"><b>'+escapeHTML(cleanText(x.title))+'</b><br><span>'+escapeHTML(x.source||"")+'</span></li>').join("")+'</ol>':'Heute sind noch keine neuen Meldungen eingetroffen.'}</div>`;
- document.getElementById("newsSections").before(panel);panel.scrollIntoView({behavior:"smooth"});
+ document.getElementById("newsSections").before(panel);
+ panel.scrollIntoView({behavior:"smooth"});
 }
 function clearRead(){setStore("suedtirol_read",[]);renderNews();toast("Lesestatus zurückgesetzt")}
 function clearSearch(){document.getElementById("searchInput").value="";renderNews();toast("Suchfeld geleert")}
-function resetSettings(){settings={...defaults};localStorage.setItem("suedtirol_settings",JSON.stringify(settings));applySettings();restartRefresh();renderNews();toast("Einstellungen zurückgesetzt")}
+function resetSettings(){
+ settings={...defaults};
+ localStorage.setItem("suedtirol_settings",JSON.stringify(settings));
+ applySettings();
+ restartRefresh();
+ renderNews();
+ toast("Einstellungen zurückgesetzt");
+}
 function sendFeedback(){location.href="mailto:feedback@suedtirol-plus.example?subject=Feedback%20S%C3%9CDTIROL%2B"}
 async function toggleNotifications(enabled){
  if(!enabled){saveSetting("notifications",false);toast("Benachrichtigungen ausgeschaltet");return}
- if(!("Notification"in window)){document.getElementById("notifySetting").checked=false;toast("Browser unterstützt keine Benachrichtigungen");return}
+ if(!("Notification"in window)){
+  document.getElementById("notifySetting").checked=false;
+  toast("Browser unterstützt keine Benachrichtigungen");
+  return;
+ }
  const permission=await Notification.requestPermission(),allowed=permission==="granted";
- saveSetting("notifications",allowed);document.getElementById("notifySetting").checked=allowed;
+ saveSetting("notifications",allowed);
+ document.getElementById("notifySetting").checked=allowed;
  toast(allowed?"Benachrichtigungen eingeschaltet":"Keine Berechtigung erteilt");
 }
-function restartRefresh(){clearInterval(refreshTimer);const minutes=Number(settings.refresh);if(minutes>0)refreshTimer=setInterval(()=>loadNews(false),minutes*60000)}
+function restartRefresh(){
+ clearInterval(refreshTimer);
+ const minutes=Number(settings.refresh);
+ if(minutes>0)refreshTimer=setInterval(()=>loadNews(false),minutes*60000);
+}
 async function loadNews(force=false){
- const button=document.getElementById("refreshButton");if(force){button.textContent="Lädt …";button.disabled=true}
+ const button=document.getElementById("refreshButton");
+ if(force){
+  button.textContent="Lädt …";
+  button.disabled=true;
+  chooseHero();
+ }
  try{
   const response=await fetch(API_URL+(force?"?refresh=1":""),{cache:"no-store"});
   if(!response.ok)throw new Error("HTTP "+response.status);
   const data=await response.json(),items=Array.isArray(data)?data:(data.items||[]);
-  const oldIds=new Set(allNews.map(getId));allNews=items;
+  const oldIds=new Set(allNews.map(getId));
+  allNews=items;
   if(settings.notifications&&"Notification"in window&&Notification.permission==="granted"){
    const fresh=allNews.find(x=>!oldIds.has(getId(x)));
    if(fresh)new Notification("Neue Nachricht auf SÜDTIROL+",{body:cleanText(fresh.title)});
@@ -366,10 +559,20 @@ async function loadNews(force=false){
   console.error(error);
   if(!allNews.length)document.getElementById("newsSections").innerHTML='<div class="empty">Nachrichten konnten gerade nicht geladen werden. Bitte versuche es später erneut.</div>';
   document.getElementById("lastUpdated").textContent="Aktualisierung derzeit nicht möglich.";
- }finally{if(force){button.textContent="↻ Aktualisieren";button.disabled=false}}
+ }finally{
+  if(force){
+   button.textContent="↻ Aktualisieren";
+   button.disabled=false;
+  }
+ }
 }
+
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>{if(settings.theme==="auto")applySettings()});
-chooseHero();applySettings();restartRefresh();loadNews();
+
+applySettings();
+restartRefresh();
+loadHeroImages().then(()=>chooseHero());
+loadNews();
 localStorage.setItem("suedtirol_last_visit",String(Date.now()));
 </script>
 </body>
