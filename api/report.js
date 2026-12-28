@@ -39,7 +39,7 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Ungültige Meldung." });
   }
 
-  const category = String(body.category || "Sonstiges").slice(0, 80);
+  const category = String(body.category || body.type || "Sonstiges").slice(0, 80);
   const description = String(body.description || "").trim().slice(0, 2500);
   const name = String(body.name || "Nicht angegeben").slice(0, 60);
   const page = String(body.page || "").slice(0, 500);
@@ -89,7 +89,7 @@ export default async function handler(req, res) {
       });
     }
 
-    return res.status(200).json({ ok: true });
+    return res.status(200).json({ ok: true, success: true });
 
   } catch (error) {
     console.error("Report-Mail:", error);
