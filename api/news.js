@@ -221,7 +221,7 @@ function parseFeed(xml, feed) {
     const media = extractMedia(entry, feed.url);
 
     return {
-      title: clean(tag(entry, ["title"])),
+      title: clean(tag(entry, ["title"])).replace(/\\s+(?:[-–|]\\s*)?(?:stol\\.it|suedtirolnews\\.it|orf\\.at|rainews\\.it|tagesschau\\.de)$/i, "").trim(),
       description: limit(tag(entry, [
         "content:encoded",
         "description",
@@ -540,6 +540,38 @@ function extractRelatedSource(entry) {
   };
 }
 
+async function fetchArticleText(link) {
+  const url = safeUrl(link);
+  if (!url) return "";
+  try {
+    const response = await fetch(url, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; SuedtirolPlus/2.0)",
+        "Accept": "text/html,application/xhtml+xml"
+      },
+      redirect: "follow",
+      signal: AbortSignal.timeout(8500)
+    });
+    if (!response.ok) return "";
+    const html = await response.text();
+    const articleMatch = html.match(/<(?:article|main)\\b[\\s\\S]*?<\\/(?:article|main)>/i);
+    const section = articleMatch ? articleMatch[0] : html;
+    const paragraphs = [...section.matchAll(/<p\\b[^>]*>([\\s\\S]*?)<\\/p>/gi)]
+      .map(match => clean(match[1]))
+      .filter(text => text.length >= 65)
+      .filter(text => !/cookie|datenschutz|newsletter|abonnieren|werbung|javascript|einwilligung/i.test(text));
+    const unique = [];
+    for (const paragraph of paragraphs) {
+      if (!unique.some(existing => existing === paragraph)) unique.push(paragraph);
+    }
+    const result = unique.join(" ");
+    return result.length >= 180 ? limit(result, 8500) : "";
+  } catch (error) {
+    console.error("Artikeltext:", error.message);
+    return "";
+  }
+}
+
 async function fetchRelatedSummary(item) {
   if (!item.title) return [];
 
@@ -591,7 +623,7 @@ async function fetchRelatedSummary(item) {
       matches.push({
         title,
         source: source.name,
-        url: source.url,
+        url: extractLink(entry, "https://news.google.com"),
         snippet,
         score
       });
@@ -974,22 +1006,82 @@ export default async function handler(req, res) {
       additionalSources: []
     }));
 
-    // Für jede Meldung weitere Berichte zum gleichen Thema suchen.
-    // Die kurzen Fundstellen werden zu einem fortlaufenden Text verbunden.
-    await processWithLimit(items, 12, async item => {
-      const related = await fetchRelatedSummary(item);
-      item.additionalSources = related.map(({ source, url }) => ({ source, url }));
+    // Für jede Meldung den eigentlichen Artikeltext und weitere Berichte abrufen.
+    // RSS-Überschriften oder Mediennamen werden niemals als Artikeltext ausgegeben.
+    await processWithLimit(items, 8, async item => {
+      const [originalArticle, related] = await Promise.all([
+        fetchArticleText(item.link),
+        fetchRelatedSummary(item)
+      ]);
 
-      const parts = [clean(item.description), ...related.map(match => clean(match.snippet))]
-        .filter(part => part.length > 35);
+      const relatedArticles = await processWithLimit(related.slice(0, 3), 3, async match => {
+        const article = await fetchArticleText(match.url);
+        return { ...match, article };
+      });
+
+      item.additionalSources = relatedArticles
+        .filter(match => match.url)
+        .map(({ source, url }) => ({ source, url }));
+
+      const parts = [
+        originalArticle,
+        ...relatedArticles.map(match => match.article || match.snippet),
+        item.description
+      ].map(clean).filter(part => part.length > 80);
+
       const uniqueParts = [];
       for (const part of parts) {
-        if (!uniqueParts.some(existing => titleSimilarity(existing, part) > 0.78)) {
-          uniqueParts.push(part);
+        if (!uniqueParts.some(existing =>
+          existing === part || titleSimilarity(existing, part) > 0.9
+        )) uniqueParts.push(part);
+      }
+
+      const researchText = uniqueParts.join("\\n\\n");
+      const key = process.env.OPENAI_API_KEY;
+      if (key && researchText.length > 160) {
+        try {
+          const response = await fetch("https://api.openai.com/v1/chat/completions", {
+            method: "POST",
+            headers: {
+              "Authorization": "Bearer " + key,
+              "Content-Type": "application/json"
+            },
+            signal: AbortSignal.timeout(12000),
+            body: JSON.stringify({
+              model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+              temperature: 0.25,
+              max_tokens: 1000,
+              messages: [
+                {
+                  role: "system",
+                  content: "Du bist Nachrichtenredakteur. Schreibe einen vollständigen, flüssigen deutschen Nachrichtenbericht in mehreren zusammenhängenden Sätzen. Keine Aufzählungen, keine Quellenhinweise, keine Mediennamen und keine Wiederholung der Überschrift als Ersatztext. Verwende ausschließlich die gelieferten Fakten. Erfinde keine Einzelheiten. Wenn die Texte nicht genügend Fakten enthalten, schreibe nur einen kurzen, sachlichen Bericht aus den tatsächlich vorhandenen Informationen."
+                },
+                {
+                  role: "user",
+                  content: "Überschrift: " + item.title + "\\n\\nArtikelmaterial:\\n" + researchText.slice(0, 12000)
+                }
+              ]
+            })
+          });
+          const data = await response.json();
+          const prose = data.choices?.[0]?.message?.content?.trim();
+          if (response.ok && prose && prose.length > 120) {
+            item.description = limit(prose, MAX_DESCRIPTION_LENGTH);
+          }
+        } catch (error) {
+          console.error("KI-Nachrichtentext:", error.message);
         }
       }
-      item.description = limit(uniqueParts.join(" "), MAX_DESCRIPTION_LENGTH);
-      item.researchCount = related.length;
+
+      if (!item.description || item.description.length < 120) {
+        item.description = limit(researchText, MAX_DESCRIPTION_LENGTH);
+      }
+
+      // Kein Platzhalter aus einer bloßen Überschrift erzeugen.
+      if (item.description.length < 120) {
+        item.description = "";
+      }
+      item.researchCount = relatedArticles.filter(match => match.article || match.snippet).length;
     });
 
     return res.status(200).json({
