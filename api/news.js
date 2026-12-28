@@ -1,8 +1,13 @@
-
 const FEEDS = [
   {
     url: "https://www.stol.it/feed",
     source: "STOL",
+    category: "suedtirol",
+    language: null
+  },
+  {
+    url: "https://rss.orf.at/suedtirol.xml",
+    source: "ORF Südtirol",
     category: "suedtirol",
     language: null
   },
@@ -19,66 +24,72 @@ const FEEDS = [
     language: null
   },
   {
-    url: "https://www.euronews.com/rss?format=mrss&level=theme&name=sport",
+    url: "https://rss.orf.at/news.xml",
+    source: "ORF News",
+    category: "welt",
+    language: null
+  },
+  {
+    url: "https://www.euronews.com/rss?format=mrss&level=theme&name=news",
     source: "Euronews",
+    category: "welt",
+    language: "en"
+  },
+  {
+    url: "https://www.euronews.com/rss?format=mrss&level=theme&name=sport",
+    source: "Euronews Sport",
     category: "sport",
     language: "en"
   }
 ];
 
 const MAX_ITEMS_PER_FEED = 10;
+const MAX_DESCRIPTION_LENGTH = 1000;
+const MAX_ARTICLE_LOOKUPS = 24;
 
 function decodeEntities(value = "") {
-  const entities = {
-    "&auml;": "ä",
-    "&ouml;": "ö",
-    "&uuml;": "ü",
-    "&Auml;": "Ä",
-    "&Ouml;": "Ö",
-    "&Uuml;": "Ü",
-    "&szlig;": "ß",
-    "&bdquo;": "„",
-    "&ldquo;": "“",
-    "&rdquo;": "”",
-    "&lsquo;": "‘",
-    "&rsquo;": "’",
-    "&ndash;": "–",
-    "&mdash;": "—",
-    "&hellip;": "…",
-    "&nbsp;": " ",
-    "&amp;": "&",
-    "&quot;": '"',
-    "&apos;": "'",
-    "&lt;": "<",
-    "&gt;": ">"
+  const namedEntities = {
+    amp: "&",
+    lt: "<",
+    gt: ">",
+    quot: '"',
+    apos: "'",
+    auml: "ä",
+    ouml: "ö",
+    uuml: "ü",
+    Auml: "Ä",
+    Ouml: "Ö",
+    Uuml: "Ü",
+    szlig: "ß",
+    bdquo: "„",
+    ldquo: "“",
+    rdquo: "”",
+    lsquo: "‘",
+    rsquo: "’",
+    ndash: "–",
+    mdash: "—",
+    hellip: "…",
+    nbsp: " "
   };
 
-  let result = String(value);
+  return String(value).replace(
+    /&(#x[0-9a-f]+|#\d+|[a-z]+);/gi,
+    (match, entity) => {
+      if (entity[0] === "#") {
+        try {
+          const code = entity[1].toLowerCase() === "x"
+            ? parseInt(entity.slice(2), 16)
+            : parseInt(entity.slice(1), 10);
 
-  for (const [entity, character] of Object.entries(entities)) {
-    result = result.replace(
-      new RegExp(entity, "gi"),
-      character
-    );
-  }
+          return String.fromCodePoint(code);
+        } catch {
+          return "";
+        }
+      }
 
-  result = result.replace(/&#(\d+);/g, (_, code) => {
-    try {
-      return String.fromCodePoint(Number(code));
-    } catch {
-      return "";
+      return namedEntities[entity] ?? namedEntities[entity.toLowerCase()] ?? match;
     }
-  });
-
-  result = result.replace(/&#x([0-9a-f]+);/gi, (_, code) => {
-    try {
-      return String.fromCodePoint(parseInt(code, 16));
-    } catch {
-      return "";
-    }
-  });
-
-  return result;
+  );
 }
 
 function cleanText(value = "") {
@@ -91,17 +102,23 @@ function cleanText(value = "") {
     .trim();
 }
 
-function limitText(value, max = 900) {
+function limitText(value, max = MAX_DESCRIPTION_LENGTH) {
   const text = cleanText(value);
 
   if (text.length <= max) return text;
 
-  return text.slice(0, max).replace(/\s+\S*$/, "") + " …";
+  return text.slice(0, max)
+    .replace(/\s+\S*$/, "")
+    .trim() + " …";
+}
+
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function extractTag(xml, tags) {
   for (const tag of tags) {
-    const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const escaped = escapeRegex(tag);
 
     const regex = new RegExp(
       `<${escaped}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${escaped}\\s*>`,
@@ -118,10 +135,10 @@ function extractTag(xml, tags) {
 
 function extractAttribute(xml, tags, attribute) {
   for (const tag of tags) {
-    const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const escaped = escapeRegex(tag);
 
     const regex = new RegExp(
-      `<${escaped}\\b[^>]*\\b${attribute}=["']([^"']+)["'][^>]*\\/?>`,
+      `<${escaped}\\b[^>]*\\b${escapeRegex(attribute)}=["']([^"']+)["'][^>]*>`,
       "i"
     );
 
@@ -141,9 +158,9 @@ function extractImage(xml) {
   if (image) return image;
 
   const description = extractTag(xml, [
-    "content:encoded",
     "description",
-    "summary"
+    "summary",
+    "content:encoded"
   ]);
 
   const match = description.match(
@@ -153,36 +170,45 @@ function extractImage(xml) {
   return match ? decodeEntities(match[1]) : "";
 }
 
+function extractLink(xml) {
+  const normalLink = extractTag(xml, ["link"]);
+
+  if (normalLink) return decodeEntities(normalLink);
+
+  return extractAttribute(xml, ["link"], "href");
+}
+
 function parseFeed(xml, feed) {
   const entries = xml.match(/<item\b[\s\S]*?<\/item>/gi) || [];
 
   return entries
     .slice(0, MAX_ITEMS_PER_FEED)
-    .map(item => ({
-      title: cleanText(extractTag(item, ["title"])),
-      description: limitText(
-        extractTag(item, [
-          "content:encoded",
-          "description",
-          "summary"
-        ])
-      ),
-      link:
-        decodeEntities(extractTag(item, ["link"])) ||
-        extractAttribute(item, ["link"], "href"),
-      date: cleanText(
-        extractTag(item, [
-          "pubDate",
-          "dc:date",
-          "published",
-          "updated"
-        ])
-      ),
-      image: extractImage(item),
-      source: feed.source,
-      category: feed.category,
-      language: feed.language
-    }))
+    .map(item => {
+      const description = extractTag(item, [
+        "description",
+        "summary",
+        "content:encoded",
+        "content"
+      ]);
+
+      return {
+        title: cleanText(extractTag(item, ["title"])),
+        description: limitText(description),
+        link: extractLink(item),
+        date: cleanText(
+          extractTag(item, [
+            "pubDate",
+            "dc:date",
+            "published",
+            "updated"
+          ])
+        ),
+        image: extractImage(item),
+        source: feed.source,
+        category: feed.category,
+        language: feed.language
+      };
+    })
     .filter(item => item.title && item.link);
 }
 
@@ -200,7 +226,9 @@ async function fetchFeed(feed) {
       throw new Error(`Feed-Fehler ${response.status}`);
     }
 
-    return parseFeed(await response.text(), feed);
+    const xml = await response.text();
+    return parseFeed(xml, feed);
+
   } catch (error) {
     console.error(
       `Fehler bei ${feed.source}:`,
@@ -209,6 +237,83 @@ async function fetchFeed(feed) {
 
     return [];
   }
+}
+
+/*
+ * Liest nur öffentlich verfügbare Kurzbeschreibungen
+ * aus den Metadaten einer Nachrichtenseite.
+ * Es wird nicht der vollständige Artikel übernommen.
+ */
+
+function extractMetaContent(html, key, attribute = "name") {
+  const escapedKey = escapeRegex(key);
+
+  const patterns = [
+    new RegExp(
+      `<meta\\b(?=[^>]*\\b${attribute}=["']${escapedKey}["'])[^>]*\\bcontent=["']([^"']*)["'][^>]*>`,
+      "i"
+    ),
+    new RegExp(
+      `<meta\\b(?=[^>]*\\bcontent=["'][^"']*["'])[^>]*\\b${attribute}=["']${escapedKey}["'][^>]*>`,
+      "i"
+    )
+  ];
+
+  for (const pattern of patterns) {
+    const match = html.match(pattern);
+    if (match?.[1]) return decodeEntities(match[1]);
+  }
+
+  return "";
+}
+
+function findJsonDescription(value) {
+  if (!value) return "";
+
+  if (Array.isArray(value)) {
+    for (const entry of value) {
+      const result = findJsonDescription(entry);
+      if (result) return result;
+    }
+    return "";
+  }
+
+  if (typeof value !== "object") return "";
+
+  if (typeof value.description === "string") {
+    return value.description;
+  }
+
+  if (value["@graph"]) {
+    const result = findJsonDescription(value["@graph"]);
+    if (result) return result;
+  }
+
+  return "";
+}
+
+function extractJsonLdDescription(html) {
+  const scripts = html.match(
+    /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi
+  ) || [];
+
+  for (const script of scripts) {
+    const content = script
+      .replace(/^<script\b[^>]*>/i, "")
+      .replace(/<\/script>$/i, "")
+      .trim();
+
+    try {
+      const data = JSON.parse(content);
+      const description = findJsonDescription(data);
+
+      if (description) return description;
+    } catch {
+      // Ungültige JSON-LD-Daten überspringen
+    }
+  }
+
+  return "";
 }
 
 async function fetchArticleDescription(link) {
@@ -220,52 +325,84 @@ async function fetchArticleDescription(link) {
         "User-Agent": "Mozilla/5.0 (compatible; SuedtirolPlus/1.0)",
         "Accept": "text/html"
       },
-      signal: AbortSignal.timeout(4000)
+      redirect: "follow",
+      signal: AbortSignal.timeout(5000)
     });
 
     if (!response.ok) return "";
 
     const html = await response.text();
 
-    const patterns = [
-      /<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']*)["']/i,
-      /<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i,
-      /<meta[^>]+content=["']([^"']*)["'][^>]+name=["']description["']/i
+    const candidates = [
+      extractMetaContent(html, "og:description", "property"),
+      extractMetaContent(html, "description", "name"),
+      extractMetaContent(html, "twitter:description", "name"),
+      extractJsonLdDescription(html)
     ];
 
-    for (const pattern of patterns) {
-      const match = html.match(pattern);
+    for (const candidate of candidates) {
+      const description = limitText(candidate);
 
-      if (match?.[1]) {
-        const description = limitText(match[1]);
-
-        if (description.length > 25) return description;
+      if (
+        description.length > 70 &&
+        !description.startsWith("http")
+      ) {
+        return description;
       }
     }
 
     return "";
+
   } catch {
     return "";
   }
 }
 
-async function addMissingDescriptions(items) {
-  const missing = items.filter(item =>
-    item.source === "STOL" &&
-    (!item.description ||
-      item.description.length < 25 ||
-      item.description === "-")
-  );
+async function processWithLimit(items, limit, callback) {
+  const results = new Array(items.length);
+  let nextIndex = 0;
+
+  async function worker() {
+    while (true) {
+      const index = nextIndex++;
+
+      if (index >= items.length) return;
+
+      results[index] = await callback(items[index], index);
+    }
+  }
 
   await Promise.all(
-    missing.slice(0, 4).map(async item => {
-      const description = await fetchArticleDescription(item.link);
-
-      if (description) {
-        item.description = description;
-      }
-    })
+    Array.from(
+      { length: Math.min(limit, items.length) },
+      () => worker()
+    )
   );
+
+  return results;
+}
+
+async function addMissingDescriptions(items) {
+  const candidates = items
+    .filter(item =>
+      !item.description ||
+      item.description.length < 220 ||
+      item.description === "-"
+    )
+    .slice(0, MAX_ARTICLE_LOOKUPS);
+
+  await processWithLimit(candidates, 4, async item => {
+    const description = await fetchArticleDescription(item.link);
+
+    if (
+      description &&
+      description.length > (item.description || "").length
+    ) {
+      item.description = description;
+    }
+
+    return item;
+  });
 
   return items;
 }
@@ -280,7 +417,7 @@ async function translateText(text, language) {
       "https://translate.googleapis.com/translate_a/single" +
       "?client=gtx&sl=" + language +
       "&tl=de&dt=t&q=" +
-      encodeURIComponent(original.slice(0, 1200));
+      encodeURIComponent(original.slice(0, 1800));
 
     const response = await fetch(url, {
       signal: AbortSignal.timeout(8000)
@@ -293,9 +430,7 @@ async function translateText(text, language) {
     const data = await response.json();
 
     const translated = Array.isArray(data?.[0])
-      ? data[0]
-          .map(part => part?.[0] || "")
-          .join("")
+      ? data[0].map(part => part?.[0] || "").join("")
       : "";
 
     if (!translated.trim()) {
@@ -317,15 +452,10 @@ async function translateText(text, language) {
 async function finalizeItem(item) {
   const language = item.language;
 
-  const title = await translateText(
-    item.title,
-    language
-  );
-
-  const description = await translateText(
-    item.description,
-    language
-  );
+  const [title, description] = await Promise.all([
+    translateText(item.title, language),
+    translateText(item.description, language)
+  ]);
 
   return {
     title,
@@ -338,28 +468,29 @@ async function finalizeItem(item) {
   };
 }
 
-async function processWithLimit(items, limit = 3) {
-  const results = new Array(items.length);
-  let nextIndex = 0;
+function removeDuplicateLinks(items) {
+  const seen = new Set();
 
-  async function worker() {
-    while (true) {
-      const index = nextIndex++;
+  return items.filter(item => {
+    try {
+      const url = new URL(item.link);
+      url.hash = "";
+      url.search = "";
 
-      if (index >= items.length) return;
+      const key = url.toString().replace(/\/$/, "");
 
-      results[index] = await finalizeItem(items[index]);
+      if (seen.has(key)) return false;
+
+      seen.add(key);
+      return true;
+
+    } catch {
+      if (seen.has(item.link)) return false;
+
+      seen.add(item.link);
+      return true;
     }
-  }
-
-  await Promise.all(
-    Array.from(
-      { length: Math.min(limit, items.length) },
-      () => worker()
-    )
-  );
-
-  return results;
+  });
 }
 
 export default async function handler(req, res) {
@@ -383,19 +514,11 @@ export default async function handler(req, res) {
 
     let allItems = feedResults.flat();
 
-    const seenLinks = new Set();
-
-    allItems = allItems.filter(item => {
-      if (seenLinks.has(item.link)) return false;
-
-      seenLinks.add(item.link);
-      return true;
-    });
+    allItems = removeDuplicateLinks(allItems);
 
     allItems.sort((a, b) => {
       const dateA = Date.parse(a.date) || 0;
       const dateB = Date.parse(b.date) || 0;
-
       return dateB - dateA;
     });
 
@@ -403,7 +526,8 @@ export default async function handler(req, res) {
 
     const finalItems = await processWithLimit(
       allItems,
-      3
+      4,
+      finalizeItem
     );
 
     return res.status(200).json({
