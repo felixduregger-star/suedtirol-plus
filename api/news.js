@@ -22,9 +22,9 @@ const FEEDS = [
   }
 ];
 
-// HTML-Zeichen vollständig dekodieren
+// HTML-Zeichen und deutsche Umlaute umwandeln
 function decodeEntities(value = "") {
-  const named = {
+  const entities = {
     amp: "&",
     quot: '"',
     apos: "'",
@@ -49,34 +49,46 @@ function decodeEntities(value = "") {
     euro: "€",
     copy: "©",
     reg: "®",
-    deg: "°"
+    deg: "°",
+    trade: "™",
+    middot: "·",
+    bull: "•",
+    laquo: "«",
+    raquo: "»",
+    acute: "´"
   };
 
   let result = String(value);
 
-  // Mehrfach kodierte Zeichen behandeln
-  for (let i = 0; i < 3; i++) {
+  // Mehrfach kodierte Zeichen ebenfalls umwandeln
+  for (let i = 0; i < 5; i++) {
     const previous = result;
 
     result = result.replace(
       /&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]+);/gi,
       (match, entity) => {
-        if (entity.startsWith("#x") || entity.startsWith("#X")) {
-          const code = parseInt(entity.slice(2), 16);
-          return Number.isFinite(code) && code > 0 && code <= 0x10FFFF
-            ? String.fromCodePoint(code)
+        if (/^#x/i.test(entity)) {
+          const number = parseInt(entity.slice(2), 16);
+
+          return Number.isInteger(number) &&
+            number > 0 &&
+            number <= 0x10ffff
+            ? String.fromCodePoint(number)
             : match;
         }
 
         if (entity.startsWith("#")) {
-          const code = parseInt(entity.slice(1), 10);
-          return Number.isFinite(code) && code > 0 && code <= 0x10FFFF
-            ? String.fromCodePoint(code)
+          const number = parseInt(entity.slice(1), 10);
+
+          return Number.isInteger(number) &&
+            number > 0 &&
+            number <= 0x10ffff
+            ? String.fromCodePoint(number)
             : match;
         }
 
-        return Object.prototype.hasOwnProperty.call(named, entity)
-          ? named[entity]
+        return Object.prototype.hasOwnProperty.call(entities, entity)
+          ? entities[entity]
           : match;
       }
     );
@@ -87,8 +99,32 @@ function decodeEntities(value = "") {
   return result;
 }
 
+// Text bereinigen
+function cleanText(value = "") {
+  return decodeEntities(
+    String(value)
+      .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/gi, "$1")
+      .replace(/<script[\s\S]*?<\/script>/gi, "")
+      .replace(/<style[\s\S]*?<\/style>/gi, "")
+      .replace(/<[^>]*>/g, " ")
+  )
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function limitText(value, max = 1200) {
+  const text = cleanText(value);
+
+  return text.length > max
+    ? text.slice(0, max).trim() + "…"
+    : text;
+}
+
+// XML-Tags auslesen
 function extractTag(xml, tag) {
   const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
   const regex = new RegExp(
     `<${escaped}\\b[^>]*>([\\s\\S]*?)<\\/${escaped}\\s*>`,
     "i"
@@ -98,24 +134,7 @@ function extractTag(xml, tag) {
   return match ? match[1] : "";
 }
 
-function cleanText(value = "") {
-  return decodeEntities(value)
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/<script[\s\S]*?<\/script>/gi, "")
-    .replace(/<style[\s\S]*?<\/style>/gi, "")
-    .replace(/<[^>]*>/g, " ")
-    .replace(/[\r\n\t]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function limitText(value, max = 1200) {
-  const text = cleanText(value);
-  return text.length > max
-    ? text.slice(0, max).trim() + "…"
-    : text;
-}
-
+// Bildadresse auslesen
 function extractImage(item) {
   const patterns = [
     /<media:content[^>]+url=["']([^"']+)["']/i,
@@ -126,12 +145,16 @@ function extractImage(item) {
 
   for (const pattern of patterns) {
     const match = item.match(pattern);
-    if (match) return decodeEntities(match[1]);
+
+    if (match) {
+      return decodeEntities(match[1]);
+    }
   }
 
   return "";
 }
 
+// RSS-Nachrichten auslesen
 function parseFeed(xml, feed) {
   const items = xml.match(/<item\b[\s\S]*?<\/item>/gi) || [];
 
@@ -157,7 +180,7 @@ function parseFeed(xml, feed) {
     return {
       title,
       description: limitText(description),
-      link,
+      link: decodeEntities(link),
       date,
       image: extractImage(item),
       source: feed.source,
@@ -166,6 +189,7 @@ function parseFeed(xml, feed) {
   }).filter(item => item.title && item.link);
 }
 
+// RSS-Feed laden
 async function fetchFeed(feed) {
   try {
     const response = await fetch(feed.url, {
@@ -180,7 +204,6 @@ async function fetchFeed(feed) {
       throw new Error(`Feed-Fehler: ${response.status}`);
     }
 
-    // RSS-Antwort als Text lesen
     const xml = await response.text();
 
     return parseFeed(xml, feed);
@@ -190,6 +213,22 @@ async function fetchFeed(feed) {
   }
 }
 
+// LETZTE SICHERHEITSPRÜFUNG:
+// Alle Textfelder vor der Ausgabe nochmals umwandeln
+function finalizeItem(item) {
+  return {
+    ...item,
+    title: cleanText(item.title),
+    description: cleanText(item.description),
+    link: decodeEntities(item.link),
+    date: cleanText(item.date),
+    image: decodeEntities(item.image),
+    source: cleanText(item.source),
+    category: cleanText(item.category)
+  };
+}
+
+// API
 export default async function handler(req, res) {
   res.setHeader(
     "Cache-Control",
@@ -211,24 +250,29 @@ export default async function handler(req, res) {
 
     const allItems = results.flat();
 
+    // Doppelte Nachrichten entfernen
     const uniqueItems = Array.from(
       new Map(
         allItems.map(item => [item.link, item])
       ).values()
     );
 
+    // Neueste Nachrichten zuerst
     uniqueItems.sort((a, b) => {
       return new Date(b.date).getTime() -
         new Date(a.date).getTime();
     });
 
+    // Alle Nachrichten vor der Ausgabe bereinigen
+    const finalItems = uniqueItems.map(finalizeItem);
+
     return res.status(200).json({
       updated: new Date().toISOString(),
-      items: uniqueItems
+      items: finalItems
     });
 
   } catch (error) {
-    console.error(error);
+    console.error("API-Fehler:", error);
 
     return res.status(500).json({
       error: "Nachrichten konnten nicht geladen werden"
