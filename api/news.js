@@ -15,6 +15,8 @@ const MAX_PAGE_LOOKUPS = 35;
 const MAX_RELATED_LOOKUPS = 25;
 const MAX_IMAGE_LOOKUPS = 75;
 
+const usedImageUrls = new Set();
+
 function decode(value = "") {
   const entities = {
     amp: "&", lt: "<", gt: ">", quot: '"', apos: "'",
@@ -676,7 +678,7 @@ function imageKey(value) {
   }
 }
 
-async function searchCommonsImage(query, usedImageUrls) {
+async function searchCommonsImage(query) {
   try {
     const params = new URLSearchParams({
       action: "query",
@@ -765,11 +767,11 @@ async function searchCommonsImage(query, usedImageUrls) {
   }
 }
 
-async function findReplacementImage(item, usedImageUrls) {
+async function findReplacementImage(item) {
   const terms = imageSearchTerms(item);
 
   for (const query of terms) {
-    const results = await searchCommonsImage(query, usedImageUrls);
+    const results = await searchCommonsImage(query);
 
     if (!results.length) continue;
 
@@ -797,7 +799,7 @@ async function findReplacementImage(item, usedImageUrls) {
 }
 
 async function addMissingImages(items) {
-  const usedImageUrls = new Set();
+  usedImageUrls.clear();
 
   const seenImages = new Set();
   const needsImage = [];
@@ -827,7 +829,7 @@ async function addMissingImages(items) {
   const missing = needsImage.slice(0, MAX_IMAGE_LOOKUPS);
 
   await processWithLimit(missing, 5, async item => {
-    const replacement = await findReplacementImage(item, usedImageUrls);
+    const replacement = await findReplacementImage(item);
 
     if (replacement) {
       item.image = replacement;
@@ -954,6 +956,7 @@ export default async function handler(req, res) {
   }
 
   try {
+    usedImageUrls.clear();
 
     const feedResults = await Promise.all(FEEDS.map(fetchFeed));
 
