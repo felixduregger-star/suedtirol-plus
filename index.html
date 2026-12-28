@@ -955,10 +955,9 @@ function categoryOf(item){
 }
 function getDescription(item){
  const raw=cleanText(item.description||item.summary||"");
- // Manche RSS-Feeds liefern nur einen Strich oder gar keine Beschreibung.
- if(raw&& !/^[-–—•|\s]+$/.test(raw))return raw;
- const title=cleanText(item.title||"dieses aktuelle Thema").replace(/[.!?]+$/g,"");
- return `In dieser Nachricht geht es um ${title}. Die Meldung behandelt dieses aktuelle Thema und die dazugehörigen Entwicklungen.`;
+ return raw&&!/^[-–—•|\\s]+$/.test(raw)
+  ? raw
+  : "Weitere bestätigte Informationen konnten zu dieser Meldung derzeit nicht gefunden werden.";
 }
 function getDate(item){
  const d=new Date(item.date||"");
