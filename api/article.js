@@ -63,14 +63,42 @@ async function fetchPageText(link){
  try{
   const u=new URL(link);
   if(!["http:","https:"].includes(u.protocol))return "";
-  const response=await fetch(u.href,{headers:{"User-Agent":"Mozilla/5.0 (compatible; SuedtirolPlus/2.0)","Accept":"text/html"},redirect:"follow",signal:AbortSignal.timeout(9000)});
+  const response=await fetch(u.href,{headers:{"User-Agent":"Mozilla/5.0 (compatible; SuedtirolPlus/2.0)","Accept":"text/html,application/xhtml+xml"},redirect:"follow",signal:AbortSignal.timeout(8500)});
   if(!response.ok)return "";
   const html=await response.text();
   const article=(html.match(/<(?:article|main)\b[\s\S]*?<\/(?:article|main)>/i)||[])[0]||html;
-  const paragraphs=[...article.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map(m=>clean(m[1])).filter(p=>p.length>55);
-  return [...new Set(paragraphs)].join("\n\n").slice(0,10000);
+  const paragraphs=[...article.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)]
+   .map(m=>clean(m[1]))
+   .filter(p=>p.length>55&&!/cookie|datenschutz|newsletter|abonnieren|werbung|javascript|einwilligung/i.test(p));
+  const unique=[...new Set(paragraphs)];
+  const meta=[];
+  for(const tag of html.match(/<meta\b[^>]*>/gi)||[]){
+   const key=tag.match(/\b(?:property|name)=["'](?:og:description|description|twitter:description)["']/i);
+   const value=tag.match(/\bcontent=["']([^"']+)["']/i);
+   if(key&&value?.[1])meta.push(clean(value[1]));
+  }
+  const structured=[];
+  for(const script of html.match(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi)||[]){
+   try{
+    const body=script.replace(/^<script\b[^>]*>/i,"").replace(/<\/script>$/i,"");
+    const parsed=JSON.parse(body);
+    const queue=Array.isArray(parsed)?[...parsed]:[parsed];
+    while(queue.length){
+     const obj=queue.shift();
+     if(!obj||typeof obj!=="object")continue;
+     if(Array.isArray(obj)){queue.push(...obj);continue;}
+     if(obj["@graph"])queue.push(...(Array.isArray(obj["@graph"])?obj["@graph"]:[obj["@graph"]]));
+     for(const value of [obj.articleBody,obj.description])if(typeof value==="string"&&value.length>60)structured.push(clean(value));
+    }
+   }catch{}
+  }
+  const body=unique.join("\n\n");
+  const fallback=[...structured,...meta].sort((x,y)=>y.length-x.length)[0]||"";
+  return (body.length>150?body:fallback).slice(0,10000);
  }catch(error){console.error("Originalartikel:",error.message);return "";}
 }
+
+export const config={maxDuration:60};
 
 export default async function handler(req,res){
  res.setHeader("Cache-Control","s-maxage=180, stale-while-revalidate=300");
@@ -113,14 +141,14 @@ export default async function handler(req,res){
  const pieces=[];
  if(translatedDescription.length>35)pieces.push(translatedDescription);
  if(translatedPage.length>120)pieces.push(translatedPage);
- const translatedItems=await Promise.all(items.map(async item=>({...item,text:await translateToGerman(item.text,item.language)})));
+ const translatedItems=await Promise.all(items.slice(0,18).map(async item=>({...item,text:await translateToGerman(item.text,item.language)})));
  for(const item of translatedItems){
   const useful=clean(item.text);
   if(useful.length>35&&!pieces.some(p=>score(p,useful)>0.72))pieces.push(useful);
  }
- const unique=[...new Set(pieces)].slice(0,20);
+ const unique=[...new Set(pieces)].slice(0,18);
  if(!unique.length){
-  const fallback=await translateToGerman(headlineReport(title,description));
+  const fallback=translatedDescription.length>45?translatedDescription:"Für diese Meldung konnten derzeit keine ausreichenden überprüfbaren Informationen abgerufen werden.";
   return res.status(200).json({report:fallback,researchCount:0,ai:false});
  }
  // Die Fakten werden in eigenen, neutralen Absätzen zusammengeführt. Keine Quellennamen oder Links werden im Bericht ausgegeben.
@@ -137,9 +165,9 @@ export default async function handler(req,res){
   try{
    const ai=await fetch("https://api.openai.com/v1/chat/completions",{
     method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},
-    body:JSON.stringify({model:process.env.OPENAI_MODEL||"gpt-4o-mini",temperature:0.35,max_tokens:1800,
+    body:JSON.stringify({model:process.env.OPENAI_MODEL||"gpt-4o-mini",temperature:0.25,max_tokens:2200,
      messages:[
-      {role:"system",content:"Du bist die Nachrichtenredaktion von SÜDTIROL+. Verfasse aus den gelieferten Texten einen eigenständigen, gut lesbaren deutschsprachigen Nachrichtenbericht in zusammenhängender journalistischer Prosa. Schreibe vollständig neu und fasse übereinstimmende Informationen sinnvoll zusammen. Keine Aufzählungen, keine Quellen- oder Mediennamen, keine Links, keine Formulierungen wie laut Medien oder laut Quelle im Bericht. Erfinde niemals Fakten, Zahlen, Namen, Zitate oder Zusammenhänge. Wenn Angaben widersprüchlich oder unsicher sind, lass sie weg oder kennzeichne die Unsicherheit neutral. Keine künstlichen Abschnitte oder erfundenen Hintergründe. Gib nur den fertigen Bericht aus."},
+      {role:"system",content:"Du bist die Nachrichtenredaktion von SÜDTIROL+. Schreibe einen substanziellen, verständlichen Nachrichtenbericht in natürlichem, zusammenhängendem Deutsch. Erkläre zuerst konkret, was passiert ist, danach die wichtigsten bekannten Einzelheiten, den Hintergrund und die Folgen, soweit die gelieferten Texte diese Informationen tatsächlich enthalten. Verwende mehrere vollständige Sätze und sinnvolle Absätze; wenn ausreichend Fakten vorliegen, schreibe ungefähr 150 bis 250 Wörter. Vermeide extrem kurze Ein-Satz-Zusammenfassungen, Wiederholungen und leere Allgemeinplätze. Keine Aufzählungen, keine Überschrift, keine Quellen- oder Mediennamen und keine Links. Erfinde niemals Fakten, Zahlen, Namen, Zitate oder Zusammenhänge. Bei wenigen Fakten bleibe kürzer, aber informativ und konkret. Gib nur den fertigen Bericht aus."},
       {role:"user",content:"Überschrift: "+title+"\n\nFolgende Texte zur selben Nachricht bzw. zum Thema liegen vor. Nutze nur Informationen, die tatsächlich darin stehen:\n\n"+context}
      ]})
    });
