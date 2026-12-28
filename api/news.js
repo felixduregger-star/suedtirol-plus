@@ -956,10 +956,9 @@ export default async function handler(req, res) {
 
     items = items.slice(0, 60).map(item => ({
       title: item.title,
-      description: item.description || (
-        "Zu dieser Meldung liegt derzeit nur eine kurze Vorschau vor. " +
-        "Öffne den Originalbericht für weitere Informationen."
-      ),
+      description: item.description && !/^[-–—•|\\s]+$/.test(item.description)
+        ? item.description
+        : `In dieser Nachricht geht es um ${item.title}. Die Meldung behandelt dieses aktuelle Thema und die dazugehörigen Entwicklungen.`,
       link: item.link,
       date: item.date,
       image: item.image || "",
