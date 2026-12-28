@@ -15,7 +15,6 @@ const MAX_PAGE_LOOKUPS = 35;
 const MAX_RELATED_LOOKUPS = 25;
 const MAX_IMAGE_LOOKUPS = 75;
 
-const usedImageUrls = new Set();
 
 function decode(value = "") {
   const entities = {
@@ -630,43 +629,31 @@ function imageSearchTerms(item) {
     .replace(/\s+/g, " ")
     .trim();
 
-  const words = title.split(" ").filter(word => word.length > 3);
-  const shortTitle = words.slice(0, 7).join(" ");
+  const stopwords = new Set([
+    "der", "die", "das", "und", "oder", "ein", "eine", "einer", "eines",
+    "von", "mit", "für", "auf", "aus", "bei", "nach", "über", "unter",
+    "ist", "sind", "wird", "werden", "hat", "haben", "den", "dem", "des",
+    "the", "and", "for", "with", "from", "that", "this", "was", "are"
+  ]);
+
+  const words = title.split(/\s+/).filter(word =>
+    word.length > 2 && !stopwords.has(word.toLowerCase())
+  );
+  const mainTerms = words.slice(0, 7).join(" ");
+  const shortTerms = words.slice(0, 4).join(" ");
 
   const categoryTerms = {
-    suedtirol: [
-      "South Tyrol Italy",
-      "Bolzano South Tyrol",
-      "Dolomites South Tyrol"
-    ],
-    italien: [
-      "Italy news",
-      "Italian city Italy",
-      "Italy government"
-    ],
-    welt: [
-      "international news",
-      "world politics",
-      "international events"
-    ],
-    sport: [
-      "football sports",
-      "international sport competition",
-      "sports stadium"
-    ]
+    suedtirol: ["South Tyrol Italy", "Bolzano South Tyrol", "Dolomites South Tyrol"],
+    italien: ["Italy government", "Rome Italy", "Italy regions"],
+    welt: ["international news", "world politics", "international events"],
+    sport: ["sports competition", "football stadium", "international sport"]
   };
 
-  const terms = [];
-
-  if (shortTitle.length >= 5) terms.push(shortTitle);
-
-  if (words.length >= 2) {
-    terms.push(words.slice(0, 4).join(" "));
-  }
-
-  terms.push(...(categoryTerms[item.category] || categoryTerms.welt));
-
-  return [...new Set(terms)].slice(0, 4);
+  return [...new Set([
+    mainTerms,
+    shortTerms,
+    ...(categoryTerms[item.category] || categoryTerms.welt)
+  ].filter(term => term.length >= 4))].slice(0, 5);
 }
 
 function imageKey(value) {
@@ -678,7 +665,7 @@ function imageKey(value) {
   }
 }
 
-async function searchCommonsImage(query) {
+async function searchCommonsImage(query, usedImageUrls) {
   try {
     const params = new URLSearchParams({
       action: "query",
@@ -767,11 +754,11 @@ async function searchCommonsImage(query) {
   }
 }
 
-async function findReplacementImage(item) {
+async function findReplacementImage(item, usedImageUrls) {
   const terms = imageSearchTerms(item);
 
   for (const query of terms) {
-    const results = await searchCommonsImage(query);
+    const results = await searchCommonsImage(query, usedImageUrls);
 
     if (!results.length) continue;
 
@@ -799,8 +786,7 @@ async function findReplacementImage(item) {
 }
 
 async function addMissingImages(items) {
-  usedImageUrls.clear();
-
+  const usedImageUrls = new Set();
   const seenImages = new Set();
   const needsImage = [];
 
@@ -829,7 +815,7 @@ async function addMissingImages(items) {
   const missing = needsImage.slice(0, MAX_IMAGE_LOOKUPS);
 
   await processWithLimit(missing, 5, async item => {
-    const replacement = await findReplacementImage(item);
+    const replacement = await findReplacementImage(item, usedImageUrls);
 
     if (replacement) {
       item.image = replacement;
@@ -956,8 +942,6 @@ export default async function handler(req, res) {
   }
 
   try {
-    usedImageUrls.clear();
-
     const feedResults = await Promise.all(FEEDS.map(fetchFeed));
 
     let items = removeDuplicates(feedResults.flat());
