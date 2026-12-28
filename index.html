@@ -264,26 +264,14 @@ main{
 
 /* QUELLEN DER KI-RECHERCHE */
 .ai-sources{
- max-width:900px;
- margin:35px 0 10px;
- padding:22px;
- background:var(--surface2);
- border:1px solid var(--line);
- border-radius:17px;
+ max-width:900px;margin:35px 0 10px;padding:22px;
+ background:var(--surface2);border:1px solid var(--line);border-radius:17px;
 }
-.ai-sources h3{
- margin:0 0 14px;
- font-size:17px;
-}
+.ai-sources h3{margin:0 0 14px;font-size:17px}
 .ai-sources a{
- display:block;
- color:var(--green2);
- font-size:13px;
- line-height:1.6;
- padding:9px 0;
- border-bottom:1px solid var(--line);
- overflow-wrap:anywhere;
- text-decoration:none;
+ display:block;color:var(--green2);font-size:13px;line-height:1.6;
+ padding:9px 0;border-bottom:1px solid var(--line);
+ overflow-wrap:anywhere;text-decoration:none;
 }
 .ai-sources a:last-child{border-bottom:0}
 .ai-sources a:hover{text-decoration:underline}
@@ -376,20 +364,11 @@ body.no-animations *,body.no-animations *:before,body.no-animations *:after{tran
  0%,42%,46%,100%{transform:scaleY(1)}
  44%{transform:scaleY(.08)}
 }
-.monster-mouth{
- position:absolute;left:43px;top:73px;width:20px;height:12px;
- border-bottom:3px solid #28623e;border-radius:50%;
-}
-.monster-cheek{
- position:absolute;top:68px;width:13px;height:8px;
- background:#f49a91;border-radius:50%;opacity:.8;
-}
+.monster-mouth{position:absolute;left:43px;top:73px;width:20px;height:12px;border-bottom:3px solid #28623e;border-radius:50%}
+.monster-cheek{position:absolute;top:68px;width:13px;height:8px;background:#f49a91;border-radius:50%;opacity:.8}
 .monster-cheek.left{left:12px}
 .monster-cheek.right{right:12px}
-.monster-foot{
- position:absolute;bottom:-8px;width:30px;height:17px;
- background:#62ad70;border:2px solid #4d9b5b;border-radius:50%;
-}
+.monster-foot{position:absolute;bottom:-8px;width:30px;height:17px;background:#62ad70;border:2px solid #4d9b5b;border-radius:50%}
 .monster-foot.left{left:15px}
 .monster-foot.right{right:15px}
 .monster-speech{
@@ -438,9 +417,7 @@ body.no-animations *,body.no-animations *:before,body.no-animations *:after{tran
 }
 .report-box textarea{min-height:120px;resize:vertical}
 .report-actions{display:flex;gap:9px;margin-top:17px}
-.report-actions button{
- flex:1;padding:13px;border-radius:11px;font-weight:850;border:1px solid var(--line);
-}
+.report-actions button{flex:1;padding:13px;border-radius:11px;font-weight:850;border:1px solid var(--line)}
 #sendReport{background:var(--green);color:white;border-color:var(--green)}
 #cancelReport{background:var(--surface2);color:var(--text)}
 #reportStatus{min-height:18px;font-size:12px;color:var(--muted);margin-top:12px}
@@ -474,10 +451,7 @@ body.no-animations *,body.no-animations *:before,body.no-animations *:after{tran
  #detail h1{font-size:32px;letter-spacing:-1px}
  .detail-text{font-size:15px}
  .drawer{padding:19px}
- #monsterButton{
-  width:112px;height:125px;bottom:14px;
-  transform:translateX(61px);animation-name:felixPeekMobile;
- }
+ #monsterButton{width:112px;height:125px;bottom:14px;transform:translateX(61px);animation-name:felixPeekMobile}
  @keyframes felixPeekMobile{
   0%,100%{transform:translateX(61px)}
   25%,55%{transform:translateX(24px) rotate(-3deg)}
@@ -491,10 +465,7 @@ body.no-animations *,body.no-animations *:before,body.no-animations *:after{tran
  .monster-eye:before{left:9px;top:9px}
  .monster-mouth{left:37px;top:66px}
  .monster-cheek{top:62px}
- .monster-speech{
-  right:82px;bottom:83px;
-  width:min(235px,calc(100vw - 115px));font-size:12px;
- }
+ .monster-speech{right:82px;bottom:83px;width:min(235px,calc(100vw - 115px));font-size:12px}
  .report-box{padding:20px}
 }
 @media(prefers-reduced-motion:reduce){
@@ -608,7 +579,6 @@ body.no-animations *,body.no-animations *:before,body.no-animations *:after{tran
 
 <footer>SÜDTIROL+ · Dein Nachrichtenüberblick · Alle Meldungen auf einen Blick</footer>
 
-<!-- FELIX – DAS FEHLER-MONSTER -->
 <button id="monsterButton" type="button" aria-label="Felix: Problem melden" onclick="openReport()">
  <span class="monster-speech" id="monsterSpeech">
   Hallo! Ich bin Felix! 👋 Wenn du ein Problem hast, melde es bei mir!
@@ -741,8 +711,8 @@ try{settings={...settings,...JSON.parse(localStorage.getItem("suedtirol_settings
 let allNews=[],currentView="all",refreshTimer=null;
 let savedHomeScrollY=0,savedHomeView="all",savedHomeSearch="",articleIsOpen=false;
 let currentArticle=null;
+let lastVisit=Number(localStorage.getItem("suedtirol_last_visit")||0);
 
-/* BILDER-SUCHE */
 const IMAGE_CACHE_KEY="suedtirol_news_image_cache_v2";
 let imageCache={};
 try{imageCache=JSON.parse(localStorage.getItem(IMAGE_CACHE_KEY)||"{}")}catch{}
@@ -1096,7 +1066,7 @@ function videoMarkup(item){
  return "";
 }
 
-/* NEU: AUSFÜHRLICHE KI-RECHERCHE BEIM ÖFFNEN */
+/* AUSFÜHRLICHE KI-RECHERCHE BEIM ÖFFNEN */
 async function openArticle(encodedId){
  const id=decodeURIComponent(encodedId);
  const item=allNews.find(x=>getId(x)===id);
@@ -1147,7 +1117,6 @@ async function openArticle(encodedId){
 
  window.scrollTo({top:0,behavior:"instant"});
 
- /* KI-Bericht nur für den tatsächlich geöffneten Artikel laden */
  try{
   const response=await fetch("/api/long-article",{
    method:"POST",
@@ -1160,22 +1129,33 @@ async function openArticle(encodedId){
    })
   });
 
-  const data=await response.json();
+  /* Antwort sicher auslesen */
+  const responseText=await response.text();
+  let data={};
 
-  if(!response.ok){
-   throw new Error(data.error||"Der Bericht konnte nicht erstellt werden.");
+  try{
+   data=JSON.parse(responseText);
+  }catch(parseError){
+   throw new Error(
+    "Der Server hat keine gültige JSON-Antwort zurückgegeben. "+
+    "HTTP-Status: "+response.status+
+    ". Antwort: "+responseText.slice(0,500)
+   );
   }
 
-  /* Verhindert, dass ein später geladener Bericht einen anderen Artikel überschreibt */
+  if(!response.ok){
+   const serverError=data.error||data.message||"Unbekannter Serverfehler";
+   throw new Error("HTTP "+response.status+": "+serverError);
+  }
+
   if(!articleIsOpen||!currentArticle||getId(currentArticle)!==id)return;
 
   if(!data.report){
-   throw new Error("Es wurde kein Bericht zurückgegeben.");
+   throw new Error("Der Server hat keinen Bericht zurückgegeben. Antwort: "+JSON.stringify(data).slice(0,500));
   }
 
   detailText.textContent=data.report;
 
-  /* Quellen der Recherche anzeigen */
   if(Array.isArray(data.sources)&&data.sources.length){
    const sourceBox=document.createElement("div");
    sourceBox.id="aiSources";
@@ -1205,16 +1185,16 @@ async function openArticle(encodedId){
   }
 
  }catch(error){
-  console.error("KI-Recherche:",error);
+  console.error("KI-Recherche – genauer Fehler:",error);
 
   if(articleIsOpen&&currentArticle&&getId(currentArticle)===id){
    detailText.textContent=
-    "Der ausführliche Bericht konnte gerade nicht erstellt werden.\n\n"+
-    "Mögliche Gründe:\n"+
-    "• Die KI-Recherche ist momentan nicht erreichbar.\n"+
-    "• Der API-Schlüssel fehlt oder ist ungültig.\n"+
-    "• Das Zeitlimit für die Recherche wurde überschritten.\n\n"+
-    "Du kannst den Originalbericht über den Link oben öffnen.";
+    "Der ausführliche Bericht konnte nicht erstellt werden.\n\n"+
+    "GENAUE FEHLERMELDUNG:\n"+
+    (error&&error.message?error.message:String(error))+
+    "\n\nBitte schicke mir genau diese Fehlermeldung. "+
+    "Damit können wir das Problem gezielt beheben.\n\n"+
+    "Du kannst inzwischen den Originalbericht über den Link oben öffnen.";
   }
  }
 
