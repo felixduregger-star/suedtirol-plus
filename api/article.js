@@ -107,7 +107,7 @@ export default async function handler(req,res){
  const sourceLanguage=String(body?.language||"auto").toLowerCase();
  const rawTitle=clean(body?.title||"").slice(0,300);
  const title=await translateToGerman(rawTitle,sourceLanguage);
- const description=clean(body?.description||"").replace(/^[\s\-–—•|]+$/g,"").slice(0,7000);
+ const description=(clean(body?.description||"").replace(/^[\s\-–—•|]+$/g,"").split(/\s+/).slice(0,45).join(" ")).slice(0,700);
  const link=clean(body?.link||"");
  if(!title)return res.status(400).json({error:"Titel fehlt"});
  const locales=[
@@ -124,7 +124,7 @@ export default async function handler(req,res){
    const xml=await response.text();
    return (xml.match(/<item\b[\s\S]*?<\/item>/gi)||[]).map(entry=>{
     const headline=clean(tag(entry,"title"));
-    const text=clean(tag(entry,"description"));
+    const text=clean(tag(entry,"description")).split(/\s+/).slice(0,35).join(" ");
     const itemLink=clean(tag(entry,"link"));
     return {headline,text,link:itemLink,language:hl,score:score(title,headline)};
    }).filter(x=>x.text.length>55&&x.score>=0.12);
@@ -148,7 +148,7 @@ export default async function handler(req,res){
  }
  const unique=[...new Set(pieces)].slice(0,18);
  if(!unique.length){
-  const fallback=translatedDescription.length>45?translatedDescription:"Für diese Meldung konnten derzeit keine ausreichenden überprüfbaren Informationen abgerufen werden.";
+  const fallback=translatedDescription.length>45?translatedDescription:"Für diese Meldung konnten derzeit keine ausreichenden überprüfbaren Informationen aus den verfügbaren Nachrichtenauszügen abgerufen werden. Öffne den Originalbericht über den Link, um alle Einzelheiten zu lesen.";
   return res.status(200).json({report:fallback,researchCount:0,ai:false});
  }
  // Die Fakten werden in eigenen, neutralen Absätzen zusammengeführt. Keine Quellennamen oder Links werden im Bericht ausgegeben.
