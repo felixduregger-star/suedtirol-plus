@@ -1,5 +1,28 @@
+function decodeEntities(value=""){
+ return String(value).replace(/&amp;/gi,"&").replace(/&lt;/gi,"<").replace(/&gt;/gi,">")
+  .replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&nbsp;/gi," ")
+  .replace(/&#(\\d+);/g,(_,n)=>String.fromCodePoint(Number(n)||32))
+  .replace(/&#x([0-9a-f]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16)||32));
+}
 function clean(value=""){
- return String(value).replace(/<!\[CDATA\[([\s\S]*?)\]\]>/gi,"$1").replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();
+ let text=String(value).replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/gi,"$1");
+ for(let i=0;i<2;i++)text=decodeEntities(text);
+ return text.replace(/<script[\\s\\S]*?<\\/script>/gi," ").replace(/<style[\\s\\S]*?<\\/style>/gi," ")
+  .replace(/<[^>]*>/g," ").replace(/https?:\\/\\/\\S+/g," ").replace(/[|]+/g," ")
+  .replace(/\\s+/g," ").trim();
+}
+async function translateToGerman(value){
+ const text=String(value||"").trim();if(!text)return "";
+ try{
+  const chunks=text.match(/[\\s\\S]{1,3500}/g)||[];
+  const result=await Promise.all(chunks.map(async chunk=>{
+   const url="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=de&dt=t&q="+encodeURIComponent(chunk);
+   const response=await fetch(url,{signal:AbortSignal.timeout(7000)});
+   if(!response.ok)throw new Error("Übersetzung nicht verfügbar");
+   const data=await response.json();return (data[0]||[]).map(part=>part[0]||"").join("");
+  }));
+  return result.join(" ").trim()||text;
+ }catch(error){console.warn("Automatische Übersetzung:",error.message);return text;}
 }
 function tag(xml,name){
  const escaped=name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
@@ -62,17 +85,21 @@ export default async function handler(req,res){
    }).filter(x=>x.text.length>55&&x.score>=0.12);
   }catch(error){console.error("Internationale Suche:",gl,error.message);return [];}
  }
- const [internationalResults,pageText]=await Promise.all([
+ const [internationalResults,pageTextRaw]=await Promise.all([
   Promise.all(locales.map(searchLocale)),
   fetchPageText(link)
  ]);
+ const [translatedDescription,translatedPage]=await Promise.all([
+  translateToGerman(description),translateToGerman(pageTextRaw)
+ ]);
  const items=internationalResults.flat().sort((a,b)=>b.score-a.score).slice(0,30);
  const pieces=[];
- if(description.length>90)pieces.push(description);
- if(pageText.length>120)pieces.push(pageText);
- for(const item of items){
-  const useful=item.text.replace(/https?:\/\/\S+/g,"").trim();
-  if(useful.length>55&&!pieces.some(p=>score(p,useful)>0.72))pieces.push(useful);
+ if(translatedDescription.length>35)pieces.push(translatedDescription);
+ if(translatedPage.length>120)pieces.push(translatedPage);
+ const translatedItems=await Promise.all(items.map(async item=>({...item,text:await translateToGerman(item.text)})));
+ for(const item of translatedItems){
+  const useful=clean(item.text);
+  if(useful.length>35&&!pieces.some(p=>score(p,useful)>0.72))pieces.push(useful);
  }
  const unique=[...new Set(pieces)].slice(0,20);
  if(!unique.length){
