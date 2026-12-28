@@ -1,74 +1,69 @@
 
 export default async function handler(req, res) {
-  res.setHeader("Cache-Control", "s-maxage=3600, stale-while-revalidate=7200");
+  res.setHeader("Cache-Control", "no-store");
 
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Methode nicht erlaubt" });
+    return res.status(405).json({
+      error: "Methode nicht erlaubt."
+    });
   }
 
   const apiKey = process.env.OPENAI_API_KEY;
 
   if (!apiKey) {
     return res.status(500).json({
-      error: "OPENAI_API_KEY fehlt in den Vercel-Umgebungsvariablen."
+      error: "OPENAI_API_KEY fehlt. Bitte in Vercel unter Environment Variables eintragen."
     });
   }
 
   const { title, source, link, description } = req.body || {};
 
   if (!title || !link || !/^https?:\/\//i.test(link)) {
-    return res.status(400).json({ error: "Ungültige Nachricht." });
+    return res.status(400).json({
+      error: "Die Nachricht enthält ungültige Daten."
+    });
   }
 
   const prompt = `
-Du bist die Nachrichtenredaktion von SÜDTIROL+.
+Du bist die professionelle Nachrichtenredaktion von SÜDTIROL+.
 
 Erstelle einen sehr ausführlichen, gut recherchierten Nachrichtenbericht
-auf Deutsch über folgende Meldung:
+über folgende Nachricht:
 
-TITEL: ${String(title).slice(0, 500)}
-URSPRÜNGLICHE QUELLE: ${String(source || "Unbekannt").slice(0, 100)}
-ORIGINAL-LINK: ${String(link).slice(0, 1500)}
+TITEL: ${title}
+QUELLE: ${source || "Unbekannt"}
+ORIGINAL-LINK: ${link}
+BISHERIGE BESCHREIBUNG: ${description || "Keine Beschreibung vorhanden."}
 
-BISHERIGE INFORMATIONEN:
-${String(description || "").slice(0, 5000)}
+RECHERCHE:
+- Recherchiere im Internet nach möglichst vielen zuverlässigen Informationen.
+- Nutze mehrere seriöse Nachrichtenquellen, wenn verfügbar.
+- Suche nach Hintergründen, Zusammenhängen und Entwicklungen.
+- Berücksichtige besonders Südtirol, Italien und Europa, sofern relevant.
+- Vergleiche Informationen aus unterschiedlichen Quellen.
+- Verwende aktuelle Informationen.
+- Erfinde keine Fakten, Zahlen, Zitate oder Aussagen.
+- Kennzeichne klar, wenn etwas noch unbestätigt ist.
+- Bleibe sachlich und neutral.
 
-RECHERCHIERE SELBSTSTÄNDIG IM INTERNET.
+AUFBAU:
+1. Eine passende, informative Überschrift.
+2. Eine ausführliche Einleitung.
+3. Was genau passiert ist.
+4. Wichtige Hintergründe und Vorgeschichte.
+5. Weitere relevante Informationen und Zusammenhänge.
+6. Reaktionen und Einschätzungen, sofern zuverlässig belegt.
+7. Was als Nächstes passieren könnte oder bereits geplant ist.
+8. Ein kurzes abschließendes Fazit.
 
-Suche nach mehreren seriösen und möglichst unabhängigen Quellen.
-Nutze Nachrichtenagenturen, öffentlich-rechtliche Medien, regionale
-Nachrichtenportale und offizielle Stellen, sofern passend.
-
-SCHREIBE EINEN AUSFÜHRLICHEN BERICHT MIT:
-
-1. Einer aussagekräftigen Überschrift.
-2. Einer kurzen Einleitung mit den wichtigsten Fakten.
-3. Einer ausführlichen Darstellung dessen, was passiert ist.
-4. Hintergrundinformationen und Vorgeschichte.
-5. Erklärungen zu beteiligten Personen, Institutionen und Orten.
-6. Den möglichen Auswirkungen auf Südtirol, Italien oder die Welt,
-   wenn diese tatsächlich relevant sind.
-7. Dem aktuellen Stand und noch offenen Fragen.
-8. Einer Quellenliste mit anklickbaren Internetadressen.
-
-LÄNGE:
-Ziel sind ungefähr 700 bis 1.200 Wörter.
-Schreibe so ausführlich wie die verlässlichen Informationen es erlauben.
-Erfinde keine zusätzlichen Informationen, nur um den Text länger zu machen.
-
-WICHTIGE REGELN:
-- Keine Fakten erfinden.
-- Keine Vermutungen als Tatsachen darstellen.
-- Widersprüchliche Angaben offen kennzeichnen.
-- Aktuelle Informationen mit Datum versehen.
-- Informationen aus mehreren Quellen vergleichen.
-- Keine vollständigen fremden Artikel kopieren.
-- Formuliere eigenständig und verständlich.
-- Schreibe in gut lesbaren Absätzen mit Zwischenüberschriften.
-- Wenn Informationen fehlen, sage das offen.
-- Trenne bestätigte Fakten von Einschätzungen.
-
-Gib ausschließlich den fertigen Bericht aus.
+SCHREIBSTIL:
+- Schreibe auf verständlichem Deutsch.
+- Schreibe in mehreren ausführlichen Absätzen.
+- Erkläre schwierige Zusammenhänge verständlich.
+- Vermeide unnötige Wiederholungen.
+- Ziel: ungefähr 700 bis 1.200 Wörter, wenn genügend Informationen verfügbar sind.
+- Schreibe keinen Bericht, der länger wirkt, indem er Fakten wiederholt.
+- Gib ausschließlich den fertigen Bericht aus.
 `;
 
   try {
@@ -84,19 +79,22 @@ Gib ausschließlich den fertigen Bericht aus.
         input: prompt,
         max_output_tokens: 5000
       }),
-      signal: AbortSignal.timeout(55000)
+      signal: AbortSignal.timeout(120000)
     });
 
-    const data = await response.json();
+    const data = await response.json().catch(() => null);
 
     if (!response.ok) {
-      console.error("OpenAI-Fehler:", data);
+      const apiError = data?.error?.message || "Keine genauere Fehlermeldung verfügbar.";
+
+      console.error("OpenAI-Fehler:", response.status, apiError);
+
       return res.status(502).json({
-        error: "Die Recherche konnte momentan nicht abgeschlossen werden."
+        error: `OpenAI-Fehler (${response.status}): ${apiError}`
       });
     }
 
-    const report = (data.output || [])
+    const report = (data?.output || [])
       .filter(item => item.type === "message")
       .flatMap(item => item.content || [])
       .filter(item => item.type === "output_text")
@@ -105,8 +103,10 @@ Gib ausschließlich den fertigen Bericht aus.
       .trim();
 
     if (!report) {
+      console.error("Keine Berichtsausgabe erhalten:", data);
+
       return res.status(502).json({
-        error: "Es konnte kein ausführlicher Bericht erstellt werden."
+        error: "Die KI hat keinen Bericht zurückgegeben. Bitte erneut versuchen."
       });
     }
 
@@ -135,10 +135,16 @@ Gib ausschließlich den fertigen Bericht aus.
     });
 
   } catch (error) {
-    console.error("Berichtserstellung:", error);
+    console.error("Fehler bei der Berichtserstellung:", error);
+
+    if (error.name === "TimeoutError" || error.name === "AbortError") {
+      return res.status(504).json({
+        error: "Zeitüberschreitung: Die Recherche hat zu lange gedauert. Bitte versuche es erneut."
+      });
+    }
 
     return res.status(500).json({
-      error: "Bei der Erstellung des Berichts ist ein Fehler aufgetreten."
+      error: `Technischer Fehler: ${error.message || "Unbekannter Fehler"}`
     });
   }
 }
