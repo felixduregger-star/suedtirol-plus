@@ -246,6 +246,9 @@ main{
 }
 .detail-image{width:100%;max-height:520px;object-fit:cover;border-radius:19px;margin:8px 0 28px}
 .detail-text{font-size:16px;line-height:1.95;white-space:pre-line;max-width:900px;color:var(--text)}
+.detail-text h2{font-size:21px;line-height:1.35;margin:30px 0 10px;color:var(--green2);letter-spacing:-.3px}
+.detail-text h2:first-child{margin-top:0}
+.detail-text p{margin:0 0 17px}
 .video-wrap{margin:30px 0;padding:20px;background:var(--surface2);border:1px solid var(--line);border-radius:18px}
 .video-wrap h3{margin:0 0 14px;font-size:17px}
 .video-frame{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000;display:block}
@@ -768,7 +771,6 @@ function imageSearchTerms(item){
  return (title+" "+extra).trim().slice(0,180);
 }
 async function findNewsImage(item){
- return "";
  const id=getId(item);
  if(!id)return "";
  if(imageCache[id])return imageCache[id];
@@ -798,10 +800,9 @@ async function findNewsImage(item){
  return "";
 }
 async function loadMissingNewsImages(){
- return;
  const missing=allNews.filter(item=>
   !safeUrl(item.image||item.imageUrl||item.image_url||item.thumbnail||"")
- );
+ ).slice(0,24);
  let index=0;
  const workers=Array.from({length:3},async()=>{
   while(index<missing.length){
@@ -1075,6 +1076,24 @@ function videoMarkup(item){
 }
 
 /* Eigener Nachrichtenbericht aus mehreren verfügbaren Texten */
+function formatReport(value){
+ const lines=String(value||"").replace(/\r/g,"").split("\n");
+ const blocks=[];
+ let paragraph=[];
+ const flush=()=>{if(paragraph.length){blocks.push("<p>"+escapeHTML(paragraph.join(" ").trim())+"</p>");paragraph=[];}};
+ for(const raw of lines){
+  const line=raw.trim();
+  if(!line){flush();continue;}
+  if(/^##\s+/.test(line)){
+   flush();
+   blocks.push("<h2>"+escapeHTML(line.replace(/^##\s+/,""))+"</h2>");
+  }else{
+   paragraph.push(line);
+  }
+ }
+ flush();
+ return blocks.join("")||"<p>Für diesen Bericht liegen derzeit keine weiteren Informationen vor.</p>";
+}
 function createFallbackReport(item){
  const raw=cleanText(item.description||item.summary||item.content||item.contentSnippet||"");
  if(raw.length>80&&!/^[-–—•|\\s]+$/.test(raw))return raw;
@@ -1110,10 +1129,10 @@ async function openArticle(encodedId){
   const response=await fetch("/api/article",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:item.title,description:item.description||item.summary||item.content||item.contentSnippet||"",link:item.link||"",language:item.language||"auto"}),signal:AbortSignal.timeout(55000)});
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||"Bericht konnte nicht erstellt werden");
-  if(articleIsOpen&&currentArticle&&getId(currentArticle)===id)detailText.textContent=(data.report&&data.report.trim()&&!/^[-–—•|\\s]+$/.test(data.report.trim()))?data.report:createFallbackReport(item);
+  if(articleIsOpen&&currentArticle&&getId(currentArticle)===id)detailText.innerHTML=formatReport(data.report&&data.report.trim()&&!/^[-–—•|\\s]+$/.test(data.report.trim())?data.report:createFallbackReport(item));
  }catch(error){
   console.error("Bericht:",error);
-  if(articleIsOpen&&currentArticle&&getId(currentArticle)===id)detailText.textContent=createFallbackReport(item);
+  if(articleIsOpen&&currentArticle&&getId(currentArticle)===id)detailText.innerHTML=formatReport(createFallbackReport(item));
  }
  if(!src)findNewsImage(item).then(found=>{
   if(found&&articleIsOpen&&currentArticle&&getId(currentArticle)===id){image.src=found;image.style.display="block";}
