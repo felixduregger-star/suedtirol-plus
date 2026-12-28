@@ -1069,7 +1069,7 @@ function videoMarkup(item){
 /* Eigener Nachrichtenbericht aus mehreren verfügbaren Texten */
 function createFallbackReport(item){
  const raw=cleanText(item.description||item.summary||item.content||item.contentSnippet||"");
- if(raw.length>80)return raw;
+ if(raw.length>80&&!/^[-–—•|\\s]+$/.test(raw))return raw;
  return "Zu dieser Nachricht sind derzeit noch nicht genügend Informationen für einen ausführlichen Bericht verfügbar. Der Originalartikel kann über den Link am Ende geöffnet werden.";
 }
 async function openArticle(encodedId){
@@ -1102,7 +1102,7 @@ async function openArticle(encodedId){
   const response=await fetch("/api/article",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:item.title,description:item.description||item.summary||item.content||item.contentSnippet||"",link:item.link||""}),signal:AbortSignal.timeout(20000)});
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||"Bericht konnte nicht erstellt werden");
-  if(articleIsOpen&&currentArticle&&getId(currentArticle)===id)detailText.textContent=data.report||createFallbackReport(item);
+  if(articleIsOpen&&currentArticle&&getId(currentArticle)===id)detailText.textContent=(data.report&&data.report.trim()&&!/^[-–—•|\\s]+$/.test(data.report.trim()))?data.report:createFallbackReport(item);
  }catch(error){
   console.error("Bericht:",error);
   if(articleIsOpen&&currentArticle&&getId(currentArticle)===id)detailText.textContent=createFallbackReport(item);
