@@ -1106,97 +1106,27 @@ async function openArticle(encodedId){
 
  document.getElementById("homeView").style.display="none";
  document.getElementById("detail").style.display="block";
-
- document.getElementById("detailMeta").textContent=
-  (item.source||"Nachrichten")+" · "+getDate(item);
-
+ document.getElementById("detailMeta").textContent=(item.source||"Nachrichten")+" · "+getDate(item);
  document.getElementById("detailTitle").textContent=cleanText(item.title);
 
  const detailText=document.getElementById("detailText");
- detailText.textContent=
-  "SÜDTIROL+ recherchiert weitere Informationen und erstellt deinen ausführlichen Bericht. Das kann einen Moment dauern ...";
+ detailText.textContent=createFallbackReport(item);
 
  const oldSources=document.getElementById("aiSources");
  if(oldSources)oldSources.remove();
 
  const image=document.getElementById("detailImage");
  const src=safeUrl(item.image||item.imageUrl||item.image_url||item.thumbnail||"");
-
- image.onerror=()=>{
-  image.style.display="none";
-  image.removeAttribute("src");
- };
+ image.onerror=()=>{image.style.display="none";image.removeAttribute("src")};
  image.style.display=src?"block":"none";
- if(src)image.src=src;
- else image.removeAttribute("src");
+ if(src)image.src=src;else image.removeAttribute("src");
 
  document.getElementById("videoArea").innerHTML=videoMarkup(item);
-
  const link=document.getElementById("detailLink");
  const url=safeUrl(item.link);
  link.href=url||"#";
  link.style.display=url?"inline-block":"none";
-
  window.scrollTo({top:0,behavior:"instant"});
-
- try{
-  if(articleIsOpen&&currentArticle&&getId(currentArticle)===id){
-   detailText.textContent=createFallbackReport(item);
-  }ew Error(
-    "Der Server hat keine gültige JSON-Antwort zurückgegeben. "+
-    "HTTP-Status: "+response.status+
-    ". Antwort: "+responseText.slice(0,500)
-   );
-  }
-
-  if(!response.ok){
-   const serverError=data.error||data.message||"Unbekannter Serverfehler";
-   throw new Error("HTTP "+response.status+": "+serverError);
-  }
-
-  if(!articleIsOpen||!currentArticle||getId(currentArticle)!==id)return;
-
-  if(!data.report){
-   throw new Error("Der Server hat keinen Bericht zurückgegeben. Antwort: "+JSON.stringify(data).slice(0,500));
-  }
-
-  detailText.textContent=data.report;
-
-  if(Array.isArray(data.sources)&&data.sources.length){
-   const sourceBox=document.createElement("div");
-   sourceBox.id="aiSources";
-   sourceBox.className="ai-sources";
-
-   const heading=document.createElement("h3");
-   heading.textContent="Weitere verwendete Quellen";
-   sourceBox.appendChild(heading);
-
-   data.sources.forEach(source=>{
-    try{
-     const parsed=new URL(source.url);
-     if(!["http:","https:"].includes(parsed.protocol))return;
-
-     const a=document.createElement("a");
-     a.href=parsed.href;
-     a.target="_blank";
-     a.rel="noopener noreferrer";
-     a.textContent=source.title||parsed.hostname;
-     sourceBox.appendChild(a);
-    }catch(error){}
-   });
-
-   if(sourceBox.children.length>1){
-    detailText.after(sourceBox);
-   }
-  }
-
- }catch(error){
-  console.error("KI-Recherche – genauer Fehler:",error);
-
-  if(articleIsOpen&&currentArticle&&getId(currentArticle)===id){
-   detailText.textContent=createFallbackReport(item);
-  }
- }
 
  if(!src){
   findNewsImage(item).then(found=>{
