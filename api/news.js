@@ -916,7 +916,7 @@ function removeDuplicates(items) {
 // ------------------------------------
 
 export default async function handler(req, res) {
-  res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=900");
+  res.setHeader("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=900");
   res.setHeader("Access-Control-Allow-Origin", "*");
 
   if (req.method !== "GET") {
@@ -977,76 +977,8 @@ export default async function handler(req, res) {
       additionalSources: []
     }));
 
-    // Für jede Meldung den eigentlichen Artikeltext und weitere Berichte abrufen.
-    // RSS-Überschriften oder Mediennamen werden niemals als Artikeltext ausgegeben.
-    await processWithLimit(items, 8, async item => {
-      const related = await fetchRelatedSummary(item);
-
-      const relatedArticles = related.slice(0, 3);
-
-      item.additionalSources = relatedArticles
-        .filter(match => match.url)
-        .map(({ source, url }) => ({ source, url }));
-
-      const parts = [
-        ...relatedArticles.map(match => match.snippet),
-        item.description
-      ].map(clean).filter(part => part.length > 45);
-
-      const uniqueParts = [];
-      for (const part of parts) {
-        if (!uniqueParts.some(existing =>
-          existing === part || titleSimilarity(existing, part) > 0.9
-        )) uniqueParts.push(part);
-      }
-
-      const researchText = uniqueParts.join("\n\n");
-      const key = process.env.OPENAI_API_KEY;
-      if (key && researchText.length > 160) {
-        try {
-          const response = await fetch("https://api.openai.com/v1/chat/completions", {
-            method: "POST",
-            headers: {
-              "Authorization": "Bearer " + key,
-              "Content-Type": "application/json"
-            },
-            signal: AbortSignal.timeout(12000),
-            body: JSON.stringify({
-              model: process.env.OPENAI_MODEL || "gpt-4o-mini",
-              temperature: 0.25,
-              max_tokens: 1000,
-              messages: [
-                {
-                  role: "system",
-                  content: "Du bist Nachrichtenredakteur von SÜDTIROL+. Verfasse einen ausführlichen, gut verständlichen deutschen Nachrichtenbericht in natürlicher journalistischer Prosa. Schreibe mehrere zusammenhängende Absätze und – sofern das Material genügend Fakten enthält – mindestens fünf bis sieben vollständige, informative Sätze (ungefähr 150 bis 250 Wörter). Erkläre konkret, was geschehen ist, wer beteiligt ist, welche wichtigen Einzelheiten bekannt sind und welche Hintergründe oder Folgen sich aus dem Material ergeben. Verknüpfe die Informationen sinnvoll zu einem eigenständigen Text statt einzelne Meldungsschnipsel aneinanderzureihen. Keine Aufzählungen, keine Quellen- oder Mediennamen, keine Links, keine leeren Einleitungssätze und keine bloße Wiederholung der Überschrift. Verwende ausschließlich die gelieferten Fakten. Erfinde keine Einzelheiten, Zahlen, Namen, Zitate oder Zusammenhänge. Wenn tatsächlich nur wenige Fakten vorliegen, schreibe einen kürzeren, aber konkreten Bericht statt Text künstlich aufzublähen."
-                },
-                {
-                  role: "user",
-                  content: "Überschrift: " + item.title + "\n\nArtikelmaterial:\n" + researchText.slice(0, 12000)
-                }
-              ]
-            })
-          });
-          const data = await response.json();
-          const prose = data.choices?.[0]?.message?.content?.trim();
-          if (response.ok && prose && prose.length > 120) {
-            item.description = limit(prose, MAX_DESCRIPTION_LENGTH);
-          }
-        } catch (error) {
-          console.error("KI-Nachrichtentext:", error.message);
-        }
-      }
-
-      if (!item.description || item.description.length < 120) {
-        item.description = limit(researchText, MAX_DESCRIPTION_LENGTH);
-      }
-
-      // Kein Platzhalter aus einer bloßen Überschrift erzeugen.
-      if (item.description.length < 120) {
-        item.description = "";
-      }
-      item.researchCount = relatedArticles.filter(match => match.snippet).length;
-    });
+    // Teure Zusatzrecherche läuft erst beim Öffnen eines Artikels über /api/article.
+    // So werden die aktuellen RSS-Nachrichten sofort angezeigt.
 
     return res.status(200).json({
       updated: new Date().toISOString(),
