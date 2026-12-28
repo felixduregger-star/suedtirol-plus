@@ -42,28 +42,39 @@ export default async function handler(req,res){
  const description=clean(body?.description||"").replace(/^[\s\-–—•|]+$/g,"").slice(0,7000);
  const link=clean(body?.link||"");
  if(!title)return res.status(400).json({error:"Titel fehlt"});
- const q=encodeURIComponent(title);
- const url="https://news.google.com/rss/search?q="+q+"&hl=de&gl=IT&ceid=IT:de";
- let items=[];
- try{
-  const response=await fetch(url,{headers:{"User-Agent":"Mozilla/5.0 (compatible; SuedtirolPlus/2.0)","Accept":"application/rss+xml, application/xml,text/xml"},signal:AbortSignal.timeout(7000)});
-  if(response.ok){
+ const locales=[
+  ["de","DE","DE:de"],["en","US","US:en"],["en","GB","GB:en"],
+  ["en","AU","AU:en"],["it","IT","IT:it"],["fr","FR","FR:fr"],
+  ["es","ES","ES:es"],["pt","BR","BR:pt"]
+ ];
+ async function searchLocale(locale){
+  const [hl,gl,ceid]=locale;
+  const searchUrl="https://news.google.com/rss/search?q="+encodeURIComponent(title)+"&hl="+hl+"&gl="+gl+"&ceid="+ceid;
+  try{
+   const response=await fetch(searchUrl,{headers:{"User-Agent":"Mozilla/5.0 (compatible; SuedtirolPlus/2.0)","Accept":"application/rss+xml, application/xml,text/xml"},signal:AbortSignal.timeout(6500)});
+   if(!response.ok)return [];
    const xml=await response.text();
-   items=(xml.match(/<item\b[\s\S]*?<\/item>/gi)||[]).map(entry=>{
+   return (xml.match(/<item\b[\s\S]*?<\/item>/gi)||[]).map(entry=>{
     const headline=clean(tag(entry,"title"));
     const text=clean(tag(entry,"description"));
-    return {headline,text,score:score(title,headline)};
-   }).filter(x=>x.text.length>70&&x.score>=0.25).sort((a,b)=>b.score-a.score).slice(0,8);
-  }
- }catch(error){console.error("Artikelrecherche:",error.message)}
- const pageText=(await fetchPageText(link)).replace(/(^|\n)\s*[-–—•|]+\s*(?=\n|$)/g," ").trim();
+    const itemLink=clean(tag(entry,"link"));
+    return {headline,text,link:itemLink,score:score(title,headline)};
+   }).filter(x=>x.text.length>55&&x.score>=0.12);
+  }catch(error){console.error("Internationale Suche:",gl,error.message);return [];}
+ }
+ const [internationalResults,pageTextRaw]=await Promise.all([
+  Promise.all(locales.map(searchLocale)),
+  fetchPageText(link)
+ ]);
+ const items=internationalResults.flat().sort((a,b)=>b.score-a.score).slice(0,30);
  const pieces=[];
  if(description.length>90)pieces.push(description);
  if(pageText.length>120)pieces.push(pageText);
  for(const item of items){
-  if(item.text.length>70&&!pieces.some(p=>score(p,item.text)>0.7))pieces.push(item.text);
+  const useful=item.text.replace(/https?:\/\/\S+/g,"").trim();
+  if(useful.length>55&&!pieces.some(p=>score(p,useful)>0.72))pieces.push(useful);
  }
- const unique=[...new Set(pieces)].slice(0,9);
+ const unique=[...new Set(pieces)].slice(0,20);
  if(!unique.length){
   return res.status(200).json({report:description||"Zu dieser Nachricht sind momentan keine ausreichenden Informationen verfügbar. Der vollständige Originalbericht kann über den Link außerhalb des Textes geöffnet werden.",researchCount:0});
  }
