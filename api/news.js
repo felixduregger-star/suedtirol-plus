@@ -1,261 +1,180 @@
+
 const FEEDS = [
   {
     url: "https://www.stol.it/feed",
-    category: "Südtirol",
     source: "STOL",
-    language: "de"
+    category: "southTyrol"
   },
   {
     url: "https://www.rainews.it/rss/tutti",
-    category: "Italien",
     source: "Rai News",
-    language: "it"
+    category: "italy"
   },
   {
     url: "https://www.tagesschau.de/xml/rss2",
-    category: "Welt",
     source: "Tagesschau",
-    language: "de"
+    category: "world"
   },
   {
     url: "https://www.euronews.com/rss?format=mrss&level=theme&name=sport",
-    category: "Sport",
     source: "Euronews Sport",
-    language: "en"
+    category: "sport"
   }
 ];
 
-function decodeEntities(value = "") {
-  return value
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&quot;/gi, '"')
-    .replace(/&apos;/gi, "'")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&#39;/gi, "'")
-    .replace(/&#(\d+);/g, (_, number) => {
-      try {
-        return String.fromCodePoint(Number(number));
-      } catch {
-        return "";
-      }
-    })
-    .replace(/&#x([0-9a-f]+);/gi, (_, number) => {
-      try {
-        return String.fromCodePoint(parseInt(number, 16));
-      } catch {
-        return "";
-      }
+function decodeEntities(value) {
+  const entities = {
+    "&auml;": "ä",
+    "&ouml;": "ö",
+    "&uuml;": "ü",
+    "&Auml;": "Ä",
+    "&Ouml;": "Ö",
+    "&Uuml;": "Ü",
+    "&szlig;": "ß",
+    "&nbsp;": " ",
+    "&ndash;": "–",
+    "&mdash;": "—",
+    "&bdquo;": "„",
+    "&ldquo;": "“",
+    "&quot;": '"',
+    "&apos;": "'",
+    "&#39;": "'"
+  };
+
+  let text = String(value || "");
+
+  for (let i = 0; i < 3; i++) {
+    text = text.replace(/&(?:[a-zA-Z]+|#\d+|#x[\da-fA-F]+);/g, entity => {
+      if (entities[entity]) return entities[entity];
+
+      const numeric = entity.match(/^&#(\d+);$/);
+      if (numeric) return String.fromCodePoint(Number(numeric[1]));
+
+      const hex = entity.match(/^&#x([\da-fA-F]+);$/i);
+      if (hex) return String.fromCodePoint(parseInt(hex[1], 16));
+
+      return entity;
     });
+  }
+
+  return text;
 }
 
-function clean(value = "") {
-  return decodeEntities(String(value))
-    .replace(/<!\[CDATA\[|\]\]>/g, "")
+function extractTag(xml, tag) {
+  const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const regex = new RegExp(
+    `<${escaped}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${escaped}\\s*>`,
+    "i"
+  );
+
+  const match = xml.match(regex);
+  if (!match) return "";
+
+  return match[1]
+    .replace(/^<!\[CDATA\[/, "")
+    .replace(/\]\]>$/, "")
+    .trim();
+}
+
+function cleanText(value) {
+  let text = decodeEntities(value);
+
+  text = text
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
     .replace(/<[^>]*>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+
+  return decodeEntities(text);
 }
 
-function getTag(xml, tag) {
-  const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function limitText(value, max = 900) {
+  const text = cleanText(value);
 
-  const match = xml.match(
-    new RegExp(
-      `<${escaped}\\b[^>]*>([\\s\\S]*?)<\\/${escaped}\\s*>`,
-      "i"
-    )
-  );
+  if (text.length <= max) return text;
 
-  return match ? match[1] : "";
+  const shortened = text.slice(0, max);
+  const lastSpace = shortened.lastIndexOf(" ");
+
+  return shortened.slice(0, lastSpace > 0 ? lastSpace : max) + "…";
 }
 
-function getAttribute(xml, tag, attribute) {
-  const escapedTag = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function extractImage(item) {
+  const patterns = [
+    /<media:content[^>]+url=["']([^"']+)["']/i,
+    /<media:thumbnail[^>]+url=["']([^"']+)["']/i,
+    /<enclosure[^>]+url=["']([^"']+)["']/i,
+    /<img[^>]+src=["']([^"']+)["']/i
+  ];
 
-  const tagMatch = xml.match(
-    new RegExp(`<${escapedTag}\\b[^>]*>`, "i")
-  );
-
-  if (!tagMatch) return "";
-
-  const escapedAttribute = attribute.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-  const match = tagMatch[0].match(
-    new RegExp(`${escapedAttribute}\\s*=\\s*["']([^"']+)["']`, "i")
-  );
-
-  return match ? decodeEntities(match[1]) : "";
-}
-
-function getLink(content) {
-  const normalLink = clean(getTag(content, "link"));
-
-  if (normalLink.startsWith("http")) {
-    return normalLink;
-  }
-
-  const atomLink = getAttribute(content, "link", "href");
-
-  if (atomLink.startsWith("http")) {
-    return atomLink;
-  }
-
-  const guid = clean(getTag(content, "guid"));
-
-  if (guid.startsWith("http")) {
-    return guid;
+  for (const pattern of patterns) {
+    const match = item.match(pattern);
+    if (match) return decodeEntities(match[1]);
   }
 
   return "";
 }
 
-function getImage(content) {
-  const possibleImages = [
-    getAttribute(content, "media:content", "url"),
-    getAttribute(content, "media:thumbnail", "url"),
-    getAttribute(content, "enclosure", "url"),
-    getAttribute(content, "img", "src")
-  ];
+function parseFeed(xml, feed) {
+  const items = xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) || [];
 
-  for (const image of possibleImages) {
-    if (/^https?:\/\//i.test(image)) {
-      return image;
-    }
-  }
+  return items.map(item => {
+    const title = cleanText(extractTag(item, "title"));
 
-  const imageInContent = content.match(
-    /<img\b[^>]*src=["']([^"']+)["']/i
-  );
+    const encodedContent =
+      extractTag(item, "content:encoded") ||
+      extractTag(item, "description") ||
+      extractTag(item, "summary");
 
-  if (imageInContent && /^https?:\/\//i.test(imageInContent[1])) {
-    return imageInContent[1];
-  }
+    const description = limitText(encodedContent);
 
-  return "";
-}
+    const link =
+      cleanText(extractTag(item, "link")) ||
+      cleanText(extractTag(item, "guid"));
 
-function getSummary(content) {
-  const possibleTexts = [
-    getTag(content, "content:encoded"),
-    getTag(content, "description"),
-    getTag(content, "summary"),
-    getTag(content, "content")
-  ];
+    const date =
+      cleanText(extractTag(item, "pubDate")) ||
+      cleanText(extractTag(item, "dc:date"));
 
-  for (const text of possibleTexts) {
-    const result = clean(text);
+    const image = extractImage(item);
 
-    if (result.length > 40) {
-      return result.slice(0, 2600);
-    }
-  }
-
-  return clean(possibleTexts.find(Boolean) || "").slice(0, 2600);
-}
-
-function getDate(content) {
-  const rawDate =
-    getTag(content, "pubDate") ||
-    getTag(content, "published") ||
-    getTag(content, "updated") ||
-    getTag(content, "dc:date");
-
-  if (!rawDate) return "";
-
-  const date = new Date(clean(rawDate));
-
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
-
-  return date.toLocaleString("de-DE", {
-    dateStyle: "medium",
-    timeStyle: "short"
-  });
-}
-
-async function translateToGerman(text, language) {
-  if (!text || language === "de") {
-    return text;
-  }
-
-  try {
-    const url = new URL("https://api.mymemory.translated.net/get");
-
-    url.searchParams.set("q", text.slice(0, 700));
-    url.searchParams.set("langpair", language + "|de");
-
-    const response = await fetch(url, {
-      signal: AbortSignal.timeout(7000)
-    });
-
-    if (!response.ok) return text;
-
-    const data = await response.json();
-
-    if (data.responseStatus !== 200) {
-      return text;
+    if (!title || !link || !/^https?:\/\//i.test(link)) {
+      return null;
     }
 
-    const translated = clean(
-      data.responseData?.translatedText || ""
-    );
-
-    if (!translated || translated.length < 3) {
-      return text;
-    }
-
-    return translated;
-  } catch {
-    return text;
-  }
+    return {
+      title,
+      description,
+      link,
+      date,
+      image,
+      source: feed.source,
+      category: feed.category
+    };
+  }).filter(Boolean);
 }
 
-async function getFeed(feed) {
+async function fetchFeed(feed) {
   try {
     const response = await fetch(feed.url, {
       headers: {
-        "User-Agent": "SuedtirolPlus/2.0",
-        "Accept": "application/rss+xml, application/xml, text/xml, */*"
+        "User-Agent": "SuedtirolPlus/1.0",
+        "Accept": "application/rss+xml, application/xml, text/xml"
       },
       signal: AbortSignal.timeout(12000)
     });
 
     if (!response.ok) {
-      return [];
+      throw new Error("RSS-Feed antwortet mit " + response.status);
     }
 
     const xml = await response.text();
 
-    const blocks = [
-      ...xml.matchAll(
-        /<(item|entry)\b[^>]*>([\s\S]*?)<\/\1>/gi
-      )
-    ];
+    return parseFeed(xml, feed);
 
-    return blocks.slice(0, 12).map(match => {
-      const content = match[2];
-
-      return {
-        title: clean(getTag(content, "title")),
-        summary: getSummary(content),
-        link: getLink(content),
-        image: getImage(content),
-        date: getDate(content),
-        rawDate:
-          clean(getTag(content, "pubDate")) ||
-          clean(getTag(content, "published")) ||
-          clean(getTag(content, "updated")),
-        category: feed.category,
-        source: feed.source,
-        language: feed.language
-      };
-    }).filter(item => item.title && item.link);
-  } catch {
+  } catch (error) {
+    console.error("Fehler bei " + feed.source + ":", error.message);
     return [];
   }
 }
@@ -266,79 +185,58 @@ export default async function handler(req, res) {
     "s-maxage=900, stale-while-revalidate=1800"
   );
 
-  res.setHeader(
-    "Content-Type",
-    "application/json; charset=utf-8"
-  );
-
-  res.setHeader(
-    "Access-Control-Allow-Origin",
-    "*"
-  );
+  res.setHeader("Access-Control-Allow-Origin", "*");
 
   if (req.method !== "GET") {
     return res.status(405).json({
-      error: "Method not allowed",
-      items: []
+      error: "Method not allowed"
     });
   }
 
   try {
     const results = await Promise.all(
-      FEEDS.map(getFeed)
+      FEEDS.map(feed => fetchFeed(feed))
     );
 
-    let items = results.flat();
+    const allItems = results.flat();
 
-    // Doppelte Meldungen anhand des Links entfernen.
     const seen = new Set();
 
-    items = items.filter(item => {
-      if (seen.has(item.link)) return false;
-      seen.add(item.link);
+    const uniqueItems = allItems.filter(item => {
+      const key = item.link;
+
+      if (seen.has(key)) return false;
+
+      seen.add(key);
       return true;
     });
 
-    // Neueste Meldungen zuerst.
-    items.sort((a, b) => {
-      const dateA = new Date(a.rawDate).getTime() || 0;
-      const dateB = new Date(b.rawDate).getTime() || 0;
+    uniqueItems.sort((a, b) => {
+      const dateA = new Date(a.date).getTime() || 0;
+      const dateB = new Date(b.date).getTime() || 0;
+
       return dateB - dateA;
     });
 
-    // Überschriften und Beschreibungen übersetzen.
-    items = await Promise.all(
-      items.map(async item => {
-        if (item.language === "de") {
-          delete item.language;
-          delete item.rawDate;
-          return item;
-        }
-
-        const [title, summary] = await Promise.all([
-          translateToGerman(item.title, item.language),
-          translateToGerman(item.summary, item.language)
-        ]);
-
-        return {
-          ...item,
-          title,
-          summary,
-          language: undefined,
-          rawDate: undefined
-        };
-      })
-    );
+    if (uniqueItems.length === 0) {
+      return res.status(502).json({
+        error: "Keine Nachrichten konnten geladen werden.",
+        updated: new Date().toISOString(),
+        items: []
+      });
+    }
 
     return res.status(200).json({
       updated: new Date().toISOString(),
-      count: items.length,
-      items
+      items: uniqueItems
     });
 
   } catch (error) {
+    console.error("API-Fehler:", error);
+
     return res.status(500).json({
-      error: "Nachrichten konnten nicht geladen werden.",
+      error: "Fehler beim Laden der Nachrichten.",
+      updated: new Date().toISOString(),
       items: []
     });
   }
