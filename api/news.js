@@ -12,7 +12,9 @@ const FEEDS = [
 const MAX_ITEMS_PER_FEED = 10;
 const MAX_DESCRIPTION_LENGTH = 6000;
 const MAX_PAGE_LOOKUPS = 35;
-const MAX_RELATED_LOOKUPS = 25;
+const MAX_RELATED_LOOKUPS = 60;
+
+export const config = { maxDuration: 60 };
 const MAX_IMAGE_LOOKUPS = 75;
 
 function decode(value = "") {
@@ -958,7 +960,7 @@ export default async function handler(req, res) {
       title: item.title,
       description: item.description && !/^[-–—•|\\s]+$/.test(item.description)
         ? item.description
-        : `In dieser Nachricht geht es um ${item.title}. Die Meldung behandelt dieses aktuelle Thema und die dazugehörigen Entwicklungen.`,
+        : "",
       link: item.link,
       date: item.date,
       image: item.image || "",
@@ -971,6 +973,24 @@ export default async function handler(req, res) {
       translationFailed: Boolean(item.translationFailed),
       additionalSources: []
     }));
+
+    // Für jede Meldung weitere Berichte zum gleichen Thema suchen.
+    // Die kurzen Fundstellen werden zu einem fortlaufenden Text verbunden.
+    await processWithLimit(items, 12, async item => {
+      const related = await fetchRelatedSummary(item);
+      item.additionalSources = related.map(({ source, url }) => ({ source, url }));
+
+      const parts = [clean(item.description), ...related.map(match => clean(match.snippet))]
+        .filter(part => part.length > 35);
+      const uniqueParts = [];
+      for (const part of parts) {
+        if (!uniqueParts.some(existing => titleSimilarity(existing, part) > 0.78)) {
+          uniqueParts.push(part);
+        }
+      }
+      item.description = limit(uniqueParts.join(" "), MAX_DESCRIPTION_LENGTH);
+      item.researchCount = related.length;
+    });
 
     return res.status(200).json({
       updated: new Date().toISOString(),
