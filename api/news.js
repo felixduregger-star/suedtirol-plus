@@ -12,8 +12,8 @@ const FEEDS = [
 const MAX_ITEMS_PER_FEED = 10;
 const MAX_DESCRIPTION_LENGTH = 3600;
 const MAX_PAGE_LOOKUPS = 35;
-const MAX_RELATED_LOOKUPS = 30;
-const MAX_IMAGE_LOOKUPS = 50;
+const MAX_RELATED_LOOKUPS = 25;
+const MAX_IMAGE_LOOKUPS = 75;
 
 const usedImageUrls = new Set();
 
@@ -85,7 +85,6 @@ function safeUrl(value, base) {
 function tag(xml, names) {
   for (const name of names) {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
     const match = xml.match(new RegExp(
       `<${escaped}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${escaped}\\s*>`,
       "i"
@@ -100,7 +99,6 @@ function tag(xml, names) {
 function attribute(xml, names, attr) {
   for (const name of names) {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
     const match = xml.match(new RegExp(
       `<${escaped}\\b[^>]*\\b${attr}\\s*=\\s*["']([^"']+)["'][^>]*>`,
       "i"
@@ -118,10 +116,48 @@ function htmlImage(value, base) {
 }
 
 function extractMedia(xml, base) {
-  const image =
-    attribute(xml, ["media:content", "media:thumbnail"], "url") ||
-    attribute(xml, ["enclosure"], "url") ||
-    htmlImage(tag(xml, ["description", "summary", "content:encoded", "content"]), base);
+  let image = "";
+
+  const mediaTags = [...xml.matchAll(/<media:content\b[^>]*>/gi)];
+
+  for (const match of mediaTags) {
+    const tagText = match[0];
+    const medium = tagText.match(/\bmedium=["']([^"']+)["']/i)?.[1] || "";
+    const type = tagText.match(/\btype=["']([^"']+)["']/i)?.[1] || "";
+
+    if (
+      medium.toLowerCase() === "image" ||
+      type.toLowerCase().startsWith("image/")
+    ) {
+      image = attribute(tagText, ["media:content"], "url");
+      if (image) break;
+    }
+  }
+
+  if (!image) {
+    const thumbnail = attribute(xml, ["media:thumbnail"], "url");
+    if (thumbnail) image = thumbnail;
+  }
+
+  if (!image) {
+    const enclosureTags = [...xml.matchAll(/<enclosure\b[^>]*>/gi)];
+
+    for (const match of enclosureTags) {
+      const type = match[0].match(/\btype=["']([^"']+)["']/i)?.[1] || "";
+
+      if (type.toLowerCase().startsWith("image/")) {
+        image = attribute(match[0], ["enclosure"], "url");
+        if (image) break;
+      }
+    }
+  }
+
+  if (!image) {
+    image = htmlImage(
+      tag(xml, ["description", "summary", "content:encoded", "content"]),
+      base
+    );
+  }
 
   const videoTag =
     xml.match(/<media:content\b[^>]*(?:medium=["']video["']|type=["']video\/[^"']+["'])[^>]*>/i) ||
@@ -457,7 +493,7 @@ function titleSimilarity(original, candidate) {
     "eines", "von", "mit", "für", "auf", "aus", "bei", "nach",
     "über", "unter", "ist", "sind", "wird", "werden", "hat",
     "haben", "den", "dem", "des", "the", "and", "for", "with",
-    "from", "that", "this", "was", "are", "und", "auch"
+    "from", "that", "this", "was", "are", "auch"
   ]);
 
   function words(value) {
@@ -485,17 +521,15 @@ function titleSimilarity(original, candidate) {
 }
 
 function shortSnippet(value, maxWords = 65) {
-  const words = clean(value).split(/\s+/).filter(Boolean);
-  return words.slice(0, maxWords).join(" ").trim();
+  return clean(value).split(/\s+/).filter(Boolean).slice(0, maxWords).join(" ").trim();
 }
 
 function extractRelatedSource(entry) {
   const sourceTag = entry.match(/<source\b([^>]*)>([\s\S]*?)<\/source>/i);
 
-  if (!sourceTag) return {
-    name: "Weitere Nachrichtenquelle",
-    url: ""
-  };
+  if (!sourceTag) {
+    return { name: "Weitere Nachrichtenquelle", url: "" };
+  }
 
   const name = clean(sourceTag[2]);
   const url = sourceTag[1].match(/\burl=["']([^"']+)["']/i)?.[1] || "";
@@ -533,11 +567,7 @@ async function fetchRelatedSummary(item) {
 
     for (const entry of entries.slice(0, 18)) {
       const title = clean(tag(entry, ["title"]));
-      const description = clean(tag(entry, [
-        "description",
-        "content:encoded"
-      ]));
-
+      const description = clean(tag(entry, ["description", "content:encoded"]));
       const source = extractRelatedSource(entry);
 
       if (!title || !description || description.length < 45) continue;
@@ -600,38 +630,52 @@ function imageSearchTerms(item) {
     .replace(/\s+/g, " ")
     .trim();
 
+  const words = title.split(" ").filter(word => word.length > 3);
+  const shortTitle = words.slice(0, 7).join(" ");
+
   const categoryTerms = {
     suedtirol: [
-      "South Tyrol Dolomites landscape",
-      "South Tyrol Italy mountains",
-      "Bolzano South Tyrol"
+      "South Tyrol Italy",
+      "Bolzano South Tyrol",
+      "Dolomites South Tyrol"
     ],
     italien: [
-      "Italy city landscape",
-      "Italy Italian city",
-      "Italy architecture"
+      "Italy news",
+      "Italian city Italy",
+      "Italy government"
     ],
     welt: [
-      "international news world",
-      "world city skyline",
-      "international politics"
+      "international news",
+      "world politics",
+      "international events"
     ],
     sport: [
-      "sports competition stadium",
-      "football match",
-      "sports event"
+      "football sports",
+      "international sport competition",
+      "sports stadium"
     ]
   };
 
-  const words = title.split(" ").filter(word => word.length > 3);
-  const shortTitle = words.slice(0, 7).join(" ");
   const terms = [];
 
   if (shortTitle.length >= 5) terms.push(shortTitle);
 
+  if (words.length >= 2) {
+    terms.push(words.slice(0, 4).join(" "));
+  }
+
   terms.push(...(categoryTerms[item.category] || categoryTerms.welt));
 
-  return [...new Set(terms)];
+  return [...new Set(terms)].slice(0, 4);
+}
+
+function imageKey(value) {
+  try {
+    const url = new URL(value);
+    return (url.hostname + url.pathname).toLowerCase();
+  } catch {
+    return String(value || "").toLowerCase();
+  }
 }
 
 async function searchCommonsImage(query) {
@@ -641,7 +685,7 @@ async function searchCommonsImage(query) {
       generator: "search",
       gsrsearch: query + " filetype:bitmap",
       gsrnamespace: "6",
-      gsrlimit: "12",
+      gsrlimit: "20",
       prop: "imageinfo",
       iiprop: "url|extmetadata",
       iiurlwidth: "1000",
@@ -655,7 +699,7 @@ async function searchCommonsImage(query) {
         headers: {
           "User-Agent": "SuedtirolPlus/2.0 (news image search)"
         },
-        signal: AbortSignal.timeout(6500)
+        signal: AbortSignal.timeout(5000)
       }
     );
 
@@ -678,20 +722,35 @@ async function searchCommonsImage(query) {
         license.includes("public domain") ||
         license.includes("cc by") ||
         license.includes("cc-by") ||
-        license.includes("cc by-sa") ||
-        license.includes("cc-by-sa") ||
         license.includes("pd");
 
       if (!isFreeLicense) continue;
 
       const imageUrl = safeUrl(info.thumburl || info.url);
 
-      if (!imageUrl || usedImageUrls.has(imageUrl)) continue;
+      if (!imageUrl) continue;
+
+      const key = imageKey(imageUrl);
+
+      if (usedImageUrls.has(key)) continue;
 
       const width = Number(info.thumbwidth || info.width || 0);
       const height = Number(info.thumbheight || info.height || 0);
 
       if (width < 300 || height < 180) continue;
+
+      const fileTitle = clean(page.title || "").toLowerCase();
+
+      if (
+        fileTitle.includes("logo") ||
+        fileTitle.includes("icon") ||
+        fileTitle.includes("flag") ||
+        fileTitle.includes("map") ||
+        fileTitle.includes("coat of arms") ||
+        fileTitle.includes("wikipedia")
+      ) {
+        continue;
+      }
 
       results.push({
         url: imageUrl,
@@ -723,11 +782,16 @@ async function findReplacementImage(item) {
       return Math.abs(ratioA - 1.65) - Math.abs(ratioB - 1.65);
     });
 
-    const selected = results.find(result => !usedImageUrls.has(result.url));
+    for (const result of results) {
+      const key = imageKey(result.url);
 
-    if (selected) {
-      usedImageUrls.add(selected.url);
-      return selected.url;
+      if (usedImageUrls.has(key)) continue;
+
+      // Sofort reservieren, damit parallele Suchen
+      // nicht dasselbe Bild auswählen.
+      usedImageUrls.add(key);
+
+      return result.url;
     }
   }
 
@@ -735,15 +799,36 @@ async function findReplacementImage(item) {
 }
 
 async function addMissingImages(items) {
+  usedImageUrls.clear();
+
+  const seenImages = new Set();
+  const needsImage = [];
+
   for (const item of items) {
-    if (item.image) usedImageUrls.add(item.image);
+    const image = safeUrl(item.image);
+
+    if (!image) {
+      needsImage.push(item);
+      item.image = "";
+      continue;
+    }
+
+    const key = imageKey(image);
+
+    if (seenImages.has(key)) {
+      // Doppelte RSS-Bilder werden durch eigene Bilder ersetzt.
+      item.image = "";
+      needsImage.push(item);
+    } else {
+      item.image = image;
+      seenImages.add(key);
+      usedImageUrls.add(key);
+    }
   }
 
-  const missing = items
-    .filter(item => !item.image)
-    .slice(0, MAX_IMAGE_LOOKUPS);
+  const missing = needsImage.slice(0, MAX_IMAGE_LOOKUPS);
 
-  await processWithLimit(missing, 3, async item => {
+  await processWithLimit(missing, 5, async item => {
     const replacement = await findReplacementImage(item);
 
     if (replacement) {
@@ -751,6 +836,12 @@ async function addMissingImages(items) {
       item.imageFallback = true;
     }
   });
+
+  const stillMissing = needsImage.filter(item => !item.image).length;
+
+  console.log(
+    `Bilder: ${items.length - stillMissing}/${items.length} Meldungen mit Bild`
+  );
 }
 
 // ------------------------------------
@@ -767,7 +858,7 @@ async function enrichItems(items) {
     )
     .slice(0, MAX_PAGE_LOOKUPS);
 
-  await processWithLimit(candidates, 4, async item => {
+  await processWithLimit(candidates, 5, async item => {
     const extra = await fetchArticleMetadata(item.link);
 
     if (!item.image && extra.image) {
@@ -787,9 +878,10 @@ async function enrichItems(items) {
     }
   });
 
+  // Erst nach dem Abrufen der Originalbilder werden
+  // fehlende und doppelte Bilder ersetzt.
   await addMissingImages(items);
 
-  // Auch bei bereits vorhandenen Kurztexten nach Ergänzungen suchen.
   const relatedCandidates = items
     .filter(item => item.title && item.link)
     .slice(0, MAX_RELATED_LOOKUPS);
@@ -849,6 +941,10 @@ function removeDuplicates(items) {
   });
 }
 
+// ------------------------------------
+// API
+// ------------------------------------
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "s-maxage=900, stale-while-revalidate=1800");
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -884,6 +980,7 @@ export default async function handler(req, res) {
         link: item.link,
         date: item.date,
         image: item.image || "",
+        imageFallback: Boolean(item.imageFallback),
         videoUrl: item.videoUrl || "",
         videoType: item.videoType || "",
         source: item.source,
