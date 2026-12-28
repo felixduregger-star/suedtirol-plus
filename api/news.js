@@ -11,16 +11,16 @@ const FEEDS = [
 
 const MAX_ITEMS_PER_FEED = 10;
 const MAX_DESCRIPTION_LENGTH = 1600;
-const MAX_IMAGE_LOOKUPS = 28;
-const MAX_DESCRIPTION_LOOKUPS = 12;
+const MAX_ARTICLE_LOOKUPS = 36;
+const ARTICLE_TIMEOUT_MS = 5500;
+const FEED_TIMEOUT_MS = 9000;
 
 function decode(value = "") {
   const entities = {
     amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ",
-    auml: "ä", ouml: "ö", uuml: "ü", Auml: "Ä",
-    Ouml: "Ö", Uuml: "Ü", szlig: "ß",
-    bdquo: "„", ldquo: "“", rdquo: "”",
-    ndash: "–", mdash: "—", hellip: "…"
+    auml: "ä", ouml: "ö", uuml: "ü", Auml: "Ä", Ouml: "Ö",
+    Uuml: "Ü", szlig: "ß", bdquo: "„", ldquo: "“", rdquo: "”",
+    ndash: "–", mdash: "—", hellip: "…", rsquo: "’", lsquo: "‘"
   };
 
   return String(value).replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, entity) => {
@@ -28,14 +28,8 @@ function decode(value = "") {
       const code = entity[1].toLowerCase() === "x"
         ? parseInt(entity.slice(2), 16)
         : parseInt(entity.slice(1), 10);
-
-      try {
-        return String.fromCodePoint(code);
-      } catch {
-        return "";
-      }
+      try { return String.fromCodePoint(code); } catch { return ""; }
     }
-
     return entities[entity] ?? entities[entity.toLowerCase()] ?? match;
   });
 }
@@ -58,14 +52,12 @@ function limit(value, max = MAX_DESCRIPTION_LENGTH) {
 
 function safeUrl(value, base) {
   if (!value) return "";
-
   try {
     const url = new URL(decode(value).trim(), base);
-
-    if (!["http:", "https:"].includes(url.protocol)) return "";
-    if (["localhost", "127.0.0.1", "::1"].includes(url.hostname)) return "";
-    if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(url.hostname)) return "";
-
+    if (url.protocol !== "https:" && url.protocol !== "http:") return "";
+    const host = url.hostname.toLowerCase();
+    if (host === "localhost" || host === "127.0.0.1" || host === "::1") return "";
+    if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)) return "";
     return url.href;
   } catch {
     return "";
@@ -75,122 +67,170 @@ function safeUrl(value, base) {
 function tag(xml, names) {
   for (const name of names) {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const match = xml.match(new RegExp(
-      `<${escaped}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${escaped}\\s*>`, "i"
-    ));
-
+    const match = xml.match(new RegExp(`<${escaped}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${escaped}\\s*>`, "i"));
     if (match?.[1]) return match[1].trim();
   }
-
   return "";
 }
 
-function getAttr(html, name) {
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = html.match(new RegExp(
-    `\\b${escaped}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i"
-  ));
-
-  return decode(match?.[1] || match?.[2] || match?.[3] || "");
-}
-
-function attribute(xml, names, attr) {
+function tagBlocks(xml, names) {
+  const blocks = [];
   for (const name of names) {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const match = xml.match(new RegExp(
-      `<${escaped}\\b[^>]*>`, "i"
-    ));
-
-    if (match) {
-      const value = getAttr(match[0], attr);
-      if (value) return value;
-    }
+    const regex = new RegExp(`<${escaped}\\b[^>]*?(?:\\/\\s*>|>[\\s\\S]*?<\\/${escaped}\\s*>)`, "gi");
+    blocks.push(...(xml.match(regex) || []));
   }
+  return blocks;
+}
 
-  return "";
+function getAttr(block, name) {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = String(block || "").match(new RegExp(`\\b${escaped}\\s*=\\s*(["'])([\\s\\S]*?)\\1`, "i"));
+  return match?.[2] ? decode(match[2]) : "";
 }
 
 function extractSrcset(value, base) {
-  if (!value) return "";
-
-  const first = value.split(",")[0].trim().split(/\s+/)[0];
-  return safeUrl(first, base);
+  return String(value || "")
+    .split(",")
+    .map(part => part.trim().split(/\s+/)[0])
+    .map(url => safeUrl(url, base))
+    .filter(Boolean);
 }
 
-function extractHtmlImage(html, base) {
-  const images = html.match(/<img\b[^>]*>/gi) || [];
+function isUsableImage(url) {
+  if (!url) return false;
+  try {
+    const parsed = new URL(url);
+    if (!/^https?:$/.test(parsed.protocol)) return false;
+    const path = parsed.pathname.toLowerCase();
+    if (/\.(svg|ico)$/i.test(path)) return false;
+    if (/(logo|favicon|sprite|avatar|placeholder|no[-_]?image|default[-_]?image|social[-_]?icon|badge|tracking|pixel)/i.test(path)) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
 
-  for (const image of images) {
-    const src =
-      getAttr(image, "data-src") ||
-      getAttr(image, "data-original") ||
-      getAttr(image, "data-lazy-src") ||
-      getAttr(image, "src") ||
-      extractSrcset(getAttr(image, "srcset"), base);
+function imageKey(value) {
+  try {
+    const url = new URL(value);
+    url.hash = "";
 
-    const url = safeUrl(src, base);
+    const resizeParams = new Set([
+      "w", "h", "width", "height", "fit", "crop", "quality", "q",
+      "fm", "format", "auto", "dpr", "resize", "s", "maxwidth", "maxheight"
+    ]);
 
-    if (url && !/logo|icon|avatar|pixel|tracking/i.test(url)) {
-      return url;
+    for (const key of [...url.searchParams.keys()]) {
+      if (resizeParams.has(key.toLowerCase())) url.searchParams.delete(key);
+    }
+
+    url.searchParams.sort();
+    const query = url.searchParams.toString();
+
+    return `${url.hostname.toLowerCase().replace(/^www\./, "")}${url.pathname.toLowerCase()}`
+      .replace(/\/+$/, "") + (query ? `?${query}` : "");
+  } catch {
+    return String(value || "").toLowerCase();
+  }
+}
+
+function uniqueImageUrls(values, base) {
+  const seen = new Set();
+  const result = [];
+
+  for (const value of values.flat(Infinity)) {
+    const url = safeUrl(value, base);
+    if (!isUsableImage(url)) continue;
+
+    const key = imageKey(url);
+    if (seen.has(key)) continue;
+
+    seen.add(key);
+    result.push(url);
+  }
+
+  return result;
+}
+
+function extractImagesFromMarkup(markup, base) {
+  const images = [];
+  const tags = String(markup || "").match(/<(?:img|source)\b[^>]*>/gi) || [];
+
+  for (const imageTag of tags) {
+    for (const attr of ["data-src", "data-original", "data-lazy-src", "data-url", "src"]) {
+      const value = getAttr(imageTag, attr);
+      if (value) images.push(value);
+    }
+
+    for (const attr of ["data-srcset", "srcset"]) {
+      const value = getAttr(imageTag, attr);
+      if (value) images.push(...extractSrcset(value, base));
     }
   }
 
-  return "";
+  return uniqueImageUrls(images, base);
 }
 
-function extractMedia(xml, base) {
-  let image =
-    attribute(xml, ["media:content", "media:thumbnail"], "url") ||
-    attribute(xml, ["enclosure"], "url") ||
-    attribute(xml, ["itunes:image"], "href") ||
-    attribute(xml, ["image"], "href");
+function extractFeedImages(entry, base) {
+  const values = [];
+  const mediaBlocks = tagBlocks(entry, ["media:content", "media:thumbnail", "enclosure"]);
 
-  if (!image) {
-    const content = tag(xml, [
-      "description", "summary", "content:encoded", "content"
-    ]);
+  for (const block of mediaBlocks) {
+    const type = getAttr(block, "type").toLowerCase();
+    const medium = getAttr(block, "medium").toLowerCase();
+    const url = getAttr(block, "url");
 
-    image = extractHtmlImage(content, base);
+    if (!url) continue;
+    if (medium === "video" || type.startsWith("video/")) continue;
+
+    if (!type || type.startsWith("image/") || /\.(jpe?g|png|webp|avif)(?:\?|$)/i.test(url)) {
+      values.push(url);
+    }
   }
 
-  const videoTag =
-    xml.match(/<media:content\b[^>]*(?:medium=["']video["']|type=["']video\/[^"']+["'])[^>]*>/i) ||
-    xml.match(/<enclosure\b[^>]*type=["']video\/[^"']+["'][^>]*>/i);
+  const content = tag(entry, ["description", "summary", "content:encoded", "content"]);
+  values.push(...extractImagesFromMarkup(content, base));
 
-  let videoUrl = "";
-  let videoType = "";
-
-  if (videoTag) {
-    videoUrl = safeUrl(getAttr(videoTag[0], "url"), base);
-    videoType = getAttr(videoTag[0], "type");
-  }
-
-  return {
-    image: safeUrl(image, base),
-    videoUrl,
-    videoType
-  };
+  return uniqueImageUrls(values, base);
 }
 
 function extractLink(xml, base) {
   const normal = tag(xml, ["link"]);
+  if (normal && !normal.includes("<")) return safeUrl(normal, base);
 
-  if (normal && !normal.includes("<")) {
-    return safeUrl(normal, base);
-  }
-
-  const links = [...xml.matchAll(/<link\b([^>]*)\/?>/gi)];
+  const links = [...xml.matchAll(/<link\b([^>]*)\/?\s*>/gi)];
 
   for (const match of links) {
-    const href = getAttr(match[0], "href");
-    const rel = getAttr(match[0], "rel") || "alternate";
+    const attrs = match[1];
+    const href = getAttr(attrs, "href");
+    const rel = getAttr(attrs, "rel") || "alternate";
 
-    if (href && rel !== "enclosure") {
-      return safeUrl(href, base);
-    }
+    if (href && rel !== "enclosure") return safeUrl(href, base);
   }
 
   return "";
+}
+
+function extractFeedVideo(entry, base) {
+  const videoBlocks = tagBlocks(entry, ["media:content", "enclosure"]);
+
+  for (const block of videoBlocks) {
+    const type = getAttr(block, "type").toLowerCase();
+    const medium = getAttr(block, "medium").toLowerCase();
+
+    if (medium === "video" || type.startsWith("video/")) {
+      return {
+        videoUrl: safeUrl(getAttr(block, "url"), base),
+        videoType: getAttr(block, "type") || ""
+      };
+    }
+  }
+
+  const content = tag(entry, ["content:encoded", "description", "summary", "content"]);
+  const match = content.match(/<(?:video|source|iframe)\b[^>]*(?:src|href)=["']([^"']+)["']/i);
+
+  return match ? { videoUrl: safeUrl(match[1], base), videoType: "" } : {};
 }
 
 function parseFeed(xml, feed) {
@@ -200,20 +240,18 @@ function parseFeed(xml, feed) {
   ];
 
   return entries.slice(0, MAX_ITEMS_PER_FEED).map(entry => {
-    const media = extractMedia(entry, feed.url);
+    const video = extractFeedVideo(entry, feed.url);
+    const images = extractFeedImages(entry, feed.url);
 
     return {
       title: clean(tag(entry, ["title"])),
-      description: limit(tag(entry, [
-        "description", "summary", "content:encoded", "content"
-      ])),
+      description: limit(tag(entry, ["description", "summary", "content:encoded", "content"])),
       link: extractLink(entry, feed.url),
-      date: clean(tag(entry, [
-        "pubDate", "dc:date", "published", "updated"
-      ])),
-      image: media.image,
-      videoUrl: media.videoUrl,
-      videoType: media.videoType,
+      date: clean(tag(entry, ["pubDate", "dc:date", "published", "updated"])),
+      imageCandidates: images,
+      image: images[0] || "",
+      videoUrl: video.videoUrl || "",
+      videoType: video.videoType || "",
       source: feed.source,
       category: feed.category,
       language: feed.language
@@ -225,10 +263,10 @@ async function fetchFeed(feed) {
   try {
     const response = await fetch(feed.url, {
       headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; SuedtirolPlus/1.0)",
-        "Accept": "application/rss+xml, application/xml, text/xml"
+        "User-Agent": "Mozilla/5.0 (compatible; SuedtirolPlus/2.0)",
+        "Accept": "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8"
       },
-      signal: AbortSignal.timeout(8000)
+      signal: AbortSignal.timeout(FEED_TIMEOUT_MS)
     });
 
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -240,40 +278,78 @@ async function fetchFeed(feed) {
   }
 }
 
-/* Liest Metadaten unabhängig von der Reihenfolge der HTML-Attribute. */
-function findMeta(html, names) {
-  const tags = html.match(/<meta\b[^>]*>/gi) || [];
+function getMetaValues(html, keys) {
+  const wanted = new Set(keys.map(key => key.toLowerCase()));
+  const results = [];
+  const metaTags = String(html || "").match(/<meta\b[^>]*>/gi) || [];
 
-  for (const name of names) {
-    for (const item of tags) {
-      const property = getAttr(item, "property").toLowerCase();
-      const metaName = getAttr(item, "name").toLowerCase();
-      const itemprop = getAttr(item, "itemprop").toLowerCase();
+  for (const item of metaTags) {
+    const property = (getAttr(item, "property") || "").toLowerCase();
+    const name = (getAttr(item, "name") || "").toLowerCase();
+    const itemprop = (getAttr(item, "itemprop") || "").toLowerCase();
 
-      if (
-        property === name.toLowerCase() ||
-        metaName === name.toLowerCase() ||
-        itemprop === name.toLowerCase()
-      ) {
-        const content = getAttr(item, "content");
-        if (content) return content;
-      }
+    if (!wanted.has(property) && !wanted.has(name) && !wanted.has(itemprop)) continue;
+
+    const content = getAttr(item, "content");
+    if (content) results.push(content);
+  }
+
+  return results;
+}
+
+function collectJsonLdImages(html, base) {
+  const found = [];
+  const scripts = String(html || "").match(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi) || [];
+
+  function visit(value, depth = 0) {
+    if (depth > 12 || value == null) return;
+
+    if (typeof value === "string") {
+      if (/^https?:\/\//i.test(value) || value.startsWith("/")) found.push(value);
+      return;
+    }
+
+    if (Array.isArray(value)) {
+      for (const item of value) visit(item, depth + 1);
+      return;
+    }
+
+    if (typeof value !== "object") return;
+
+    for (const key of ["image", "thumbnailUrl", "primaryImageOfPage"]) {
+      if (value[key]) visit(value[key], depth + 1);
+    }
+
+    for (const [key, nested] of Object.entries(value)) {
+      if (key === "image" || key === "thumbnailUrl" || key === "primaryImageOfPage") continue;
+      if (nested && typeof nested === "object") visit(nested, depth + 1);
     }
   }
 
-  return "";
+  for (const script of scripts) {
+    const body = script.replace(/^<script\b[^>]*>/i, "").replace(/<\/script>$/i, "").trim();
+    try { visit(JSON.parse(body)); } catch {}
+  }
+
+  return uniqueImageUrls(found, base);
 }
 
-function jsonLdImage(html, base) {
-  const scripts = html.match(
-    /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi
-  ) || [];
+function extractVideoFromHtml(html, base) {
+  const video =
+    getMetaValues(html, ["og:video:secure_url", "og:video", "twitter:player:stream"])
+      .map(value => safeUrl(value, base)).find(Boolean) || "";
+
+  if (video) {
+    return {
+      videoUrl: video,
+      videoType: getMetaValues(html, ["og:video:type"])[0] || ""
+    };
+  }
+
+  const scripts = String(html || "").match(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi) || [];
 
   for (const script of scripts) {
-    const body = script
-      .replace(/^<script\b[^>]*>/i, "")
-      .replace(/<\/script>$/i, "")
-      .trim();
+    const body = script.replace(/^<script\b[^>]*>/i, "").replace(/<\/script>$/i, "").trim();
 
     try {
       const data = JSON.parse(body);
@@ -281,7 +357,6 @@ function jsonLdImage(html, base) {
 
       while (queue.length) {
         const obj = queue.shift();
-
         if (!obj || typeof obj !== "object") continue;
 
         if (Array.isArray(obj)) {
@@ -293,31 +368,19 @@ function jsonLdImage(html, base) {
           queue.push(...(Array.isArray(obj["@graph"]) ? obj["@graph"] : [obj["@graph"]]));
         }
 
-        let image = obj.image || obj.thumbnailUrl;
+        const type = String(obj["@type"] || "").toLowerCase();
 
-        if (Array.isArray(image)) image = image[0];
-        if (image && typeof image === "object") image = image.url || image.contentUrl;
-
-        const url = safeUrl(image, base);
-        if (url) return url;
+        if (type.includes("video") && (obj.contentUrl || obj.embedUrl)) {
+          return {
+            videoUrl: safeUrl(obj.contentUrl || obj.embedUrl, base),
+            videoType: obj.encodingFormat || (obj.embedUrl ? "embed" : "")
+          };
+        }
       }
     } catch {}
   }
 
-  return "";
-}
-
-function extractArticleText(html) {
-  const blocks = html.match(/<(?:p|h2|h3)\b[^>]*>[\s\S]*?<\/(?:p|h2|h3)>/gi) || [];
-
-  const paragraphs = blocks
-    .map(clean)
-    .filter(text =>
-      text.length > 65 &&
-      !/cookie|datenschutz|newsletter|werbung|abonnieren|social media|impressum/i.test(text)
-    );
-
-  return paragraphs.slice(0, 5).join(" ");
+  return {};
 }
 
 async function fetchArticleMetadata(link) {
@@ -327,44 +390,50 @@ async function fetchArticleMetadata(link) {
   try {
     const response = await fetch(url, {
       headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; SuedtirolPlus/1.0)",
-        "Accept": "text/html,application/xhtml+xml"
+        "User-Agent": "Mozilla/5.0 (compatible; SuedtirolPlus/2.0)",
+        "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8"
       },
       redirect: "follow",
-      signal: AbortSignal.timeout(4500)
+      signal: AbortSignal.timeout(ARTICLE_TIMEOUT_MS)
     });
 
     if (!response.ok) return {};
 
-    const html = await response.text();
+    const contentType = response.headers.get("content-type") || "";
+    if (contentType && !contentType.includes("html")) return {};
 
-    const image =
-      safeUrl(findMeta(html, [
-        "og:image", "og:image:url", "twitter:image",
-        "twitter:image:src", "image"
-      ]), url) ||
-      jsonLdImage(html, url) ||
-      extractHtmlImage(html, url);
+    const html = (await response.text()).slice(0, 2500000);
 
-    const video =
-      safeUrl(findMeta(html, [
-        "og:video:secure_url", "og:video",
-        "twitter:player:stream"
-      ]), url);
+    const metaImages = getMetaValues(html, ["og:image", "og:image:url", "twitter:image", "twitter:image:src"]);
+    const jsonImages = collectJsonLdImages(html, url);
 
-    const description = findMeta(html, [
-      "og:description", "description", "twitter:description"
-    ]);
+    const articleBlocks = [
+      ...(html.match(/<article\b[\s\S]*?<\/article>/gi) || []),
+      ...(html.match(/<main\b[\s\S]*?<\/main>/gi) || [])
+    ];
+
+    const contentImages = articleBlocks.flatMap(block => extractImagesFromMarkup(block, url));
+    const pageImages = extractImagesFromMarkup(html, url);
+
+    const imageCandidates = uniqueImageUrls([
+      metaImages,
+      jsonImages,
+      contentImages,
+      pageImages
+    ], url);
+
+    const description =
+      getMetaValues(html, ["og:description", "description", "twitter:description"])[0] || "";
+
+    const video = extractVideoFromHtml(html, url);
 
     return {
-      image,
-      videoUrl: video,
-      videoType: findMeta(html, ["og:video:type"]),
+      imageCandidates,
       description: limit(description),
-      articleText: limit(extractArticleText(html), 1200)
+      videoUrl: video.videoUrl || "",
+      videoType: video.videoType || ""
     };
-  } catch (error) {
-    console.error("Artikel-Metadaten:", error.message);
+  } catch {
     return {};
   }
 }
@@ -377,140 +446,22 @@ async function processWithLimit(items, concurrency, callback) {
     while (true) {
       const current = index++;
       if (current >= items.length) return;
-      results[current] = await callback(items[current]);
+
+      try {
+        results[current] = await callback(items[current], current);
+      } catch (error) {
+        console.error("Verarbeitung eines Berichts:", error.message);
+        results[current] = null;
+      }
     }
   }
 
-  await Promise.all(
-    Array.from(
-      { length: Math.min(concurrency, items.length) },
-      () => worker()
-    )
-  );
+  await Promise.all(Array.from(
+    { length: Math.min(concurrency, items.length) },
+    () => worker()
+  ));
 
   return results;
-}
-
-/* Fehlende Bilder werden zuerst gesucht. */
-async function enrichItems(items) {
-  const missingImages = items
-    .filter(item => !item.image)
-    .slice(0, MAX_IMAGE_LOOKUPS);
-
-  await processWithLimit(missingImages, 8, async item => {
-    const extra = await fetchArticleMetadata(item.link);
-
-    if (extra.image) item.image = extra.image;
-    if (extra.videoUrl && !item.videoUrl) {
-      item.videoUrl = extra.videoUrl;
-      item.videoType = extra.videoType || "";
-    }
-
-    if ((!item.description || item.description.length < 150) && extra.description) {
-      item.description = extra.description;
-    }
-
-    if ((!item.description || item.description.length < 150) && extra.articleText) {
-      item.description = extra.articleText;
-    }
-  });
-
-  /* Danach werden kurze oder fehlende Zusammenfassungen ergänzt. */
-  const missingDescriptions = items
-    .filter(item => !item.description || item.description.length < 150)
-    .filter(item => !missingImages.includes(item))
-    .slice(0, MAX_DESCRIPTION_LOOKUPS);
-
-  await processWithLimit(missingDescriptions, 6, async item => {
-    const extra = await fetchArticleMetadata(item.link);
-
-    if (extra.image && !item.image) item.image = extra.image;
-
-    if (extra.description && extra.description.length > (item.description || "").length) {
-      item.description = extra.description;
-    } else if (extra.articleText && extra.articleText.length > (item.description || "").length) {
-      item.description = extra.articleText;
-    }
-  });
-
-  return items;
-}
-
-/* Übersetzung: kleine Abschnitte, drei Versuche pro Abschnitt. */
-function splitText(text, maxLength = 700) {
-  const parts = [];
-  let remaining = String(text || "").trim();
-
-  while (remaining.length > maxLength) {
-    let splitAt = Math.max(
-      remaining.lastIndexOf(". ", maxLength),
-      remaining.lastIndexOf("! ", maxLength),
-      remaining.lastIndexOf("? ", maxLength)
-    );
-
-    if (splitAt < maxLength * 0.45) {
-      splitAt = remaining.lastIndexOf(" ", maxLength);
-    }
-
-    if (splitAt < 1) splitAt = maxLength;
-
-    parts.push(remaining.slice(0, splitAt + 1).trim());
-    remaining = remaining.slice(splitAt + 1).trim();
-  }
-
-  if (remaining) parts.push(remaining);
-  return parts;
-}
-
-function wait(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-async function translateChunk(chunk, language) {
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    try {
-      const url =
-        "https://translate.googleapis.com/translate_a/single" +
-        "?client=gtx&sl=" + encodeURIComponent(language) +
-        "&tl=de&dt=t&q=" + encodeURIComponent(chunk);
-
-      const response = await fetch(url, {
-        headers: { "User-Agent": "Mozilla/5.0" },
-        signal: AbortSignal.timeout(6500)
-      });
-
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-      const data = await response.json();
-      const translated = Array.isArray(data?.[0])
-        ? data[0].map(part => part?.[0] || "").join("")
-        : "";
-
-      if (translated.trim()) return clean(translated);
-
-      throw new Error("Leere Übersetzung");
-    } catch (error) {
-      console.error(`Übersetzung Versuch ${attempt}:`, error.message);
-      if (attempt < 3) await wait(attempt * 450);
-    }
-  }
-
-  return chunk;
-}
-
-async function translateText(value, language) {
-  const original = clean(value);
-
-  if (!original || !language) return original;
-
-  const chunks = splitText(original);
-  const translated = [];
-
-  for (const chunk of chunks) {
-    translated.push(await translateChunk(chunk, language));
-  }
-
-  return translated.join(" ").replace(/\s+/g, " ").trim();
 }
 
 function removeDuplicates(items) {
@@ -521,8 +472,8 @@ function removeDuplicates(items) {
       const url = new URL(item.link);
       url.hash = "";
       url.search = "";
-
       const key = url.toString().replace(/\/$/, "");
+
       if (seen.has(key)) return false;
 
       seen.add(key);
@@ -533,16 +484,129 @@ function removeDuplicates(items) {
   });
 }
 
-function fallbackDescription(item) {
-  if (item.description && item.description.length > 35) {
-    return item.description;
+async function enrichAndDeduplicateImages(items) {
+  const usedImageKeys = new Set();
+  const needsLookup = [];
+
+  for (const item of items) {
+    const candidates = uniqueImageUrls(item.imageCandidates || [item.image], item.link);
+    const available = candidates.find(url => !usedImageKeys.has(imageKey(url)));
+
+    if (available) {
+      item.image = available;
+      usedImageKeys.add(imageKey(available));
+    } else {
+      item.image = "";
+      needsLookup.push(item);
+    }
   }
 
-  return "Der Nachrichtenanbieter stellt keine ausführlichere Zusammenfassung im RSS-Feed bereit. Weitere Informationen findest du im Originalbericht.";
+  const lookupItems = needsLookup.slice(0, MAX_ARTICLE_LOOKUPS);
+  const metadata = await processWithLimit(lookupItems, 5, item => fetchArticleMetadata(item.link));
+
+  lookupItems.forEach((item, index) => {
+    const extra = metadata[index] || {};
+    item.pageImageCandidates = extra.imageCandidates || [];
+
+    if (
+      (!item.description || item.description.length < 160) &&
+      extra.description &&
+      extra.description.length > item.description.length
+    ) {
+      item.description = extra.description;
+    }
+
+    if (!item.videoUrl && extra.videoUrl) {
+      item.videoUrl = extra.videoUrl;
+      item.videoType = extra.videoType || "";
+    }
+  });
+
+  for (const item of needsLookup) {
+    const candidates = uniqueImageUrls([
+      item.imageCandidates || [],
+      item.pageImageCandidates || []
+    ], item.link);
+
+    const available = candidates.find(url => !usedImageKeys.has(imageKey(url)));
+
+    if (available) {
+      item.image = available;
+      usedImageKeys.add(imageKey(available));
+    } else {
+      item.image = "";
+    }
+
+    delete item.imageCandidates;
+    delete item.pageImageCandidates;
+  }
+
+  for (const item of items) {
+    delete item.imageCandidates;
+    delete item.pageImageCandidates;
+  }
+
+  return items;
+}
+
+function splitText(value, maxLength = 750) {
+  const text = clean(value);
+  if (text.length <= maxLength) return text ? [text] : [];
+
+  const chunks = [];
+  let rest = text;
+
+  while (rest.length > maxLength) {
+    let cut = rest.lastIndexOf(" ", maxLength);
+    if (cut < maxLength * 0.55) cut = maxLength;
+
+    chunks.push(rest.slice(0, cut).trim());
+    rest = rest.slice(cut).trim();
+  }
+
+  if (rest) chunks.push(rest);
+  return chunks;
+}
+
+async function translateChunk(value, language) {
+  const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" +
+    encodeURIComponent(language) + "&tl=de&dt=t&q=" + encodeURIComponent(value);
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+      const data = await response.json();
+      const translated = Array.isArray(data?.[0])
+        ? data[0].map(part => part?.[0] || "").join("")
+        : "";
+
+      if (translated.trim()) return clean(translated);
+    } catch (error) {
+      if (attempt === 1) console.error("Übersetzung:", error.message);
+    }
+  }
+
+  return value;
+}
+
+async function translateText(value, language) {
+  const original = clean(value);
+  if (!original || !language) return original;
+
+  const chunks = splitText(original);
+  const translated = [];
+
+  for (const chunk of chunks) {
+    translated.push(await translateChunk(chunk, language));
+  }
+
+  return translated.join(" ").trim() || original;
 }
 
 export default async function handler(req, res) {
-  res.setHeader("Cache-Control", "s-maxage=900, stale-while-revalidate=1800");
+  res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=600");
   res.setHeader("Access-Control-Allow-Origin", "*");
 
   if (req.method !== "GET") {
@@ -551,21 +615,16 @@ export default async function handler(req, res) {
 
   try {
     const feedResults = await Promise.all(FEEDS.map(fetchFeed));
-
     let items = removeDuplicates(feedResults.flat());
 
-    items.sort((a, b) =>
-      (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0)
-    );
+    items.sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
 
-    await enrichItems(items);
+    await enrichAndDeduplicateImages(items);
 
-    const finalItems = await processWithLimit(items, 6, async item => {
-      const originalDescription = fallbackDescription(item);
-
+    const finalItems = await processWithLimit(items, 5, async item => {
       const [title, description] = await Promise.all([
         translateText(item.title, item.language),
-        translateText(originalDescription, item.language)
+        translateText(item.description, item.language)
       ]);
 
       return {
@@ -583,13 +642,10 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       updated: new Date().toISOString(),
-      items: finalItems
+      items: finalItems.filter(Boolean)
     });
   } catch (error) {
     console.error("API-Fehler:", error);
-
-    return res.status(500).json({
-      error: "Nachrichten konnten nicht geladen werden"
-    });
+    return res.status(500).json({ error: "Nachrichten konnten nicht geladen werden" });
   }
 }
