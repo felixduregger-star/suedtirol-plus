@@ -7,7 +7,7 @@ function tag(xml,name){
 }
 function score(a,b){
  const stop=new Set(["der","die","das","und","oder","mit","für","von","bei","nach","über","the","and","for","with","from"]);
- const words=s=>new Set(clean(s).toLowerCase().replace(/[^\p{L}\p{N} ]/gu," ").split(/\\s+/).filter(w=>w.length>3&&!stop.has(w)));
+ const words=s=>new Set(clean(s).toLowerCase().replace(/[^\p{L}\p{N} ]/gu," ").split(/\s+/).filter(w=>w.length>3&&!stop.has(w)));
  const x=words(a),y=words(b);if(!x.size||!y.size)return 0;
  let n=0;for(const w of x)if(y.has(w))n++;
  return n/Math.min(x.size,8);
@@ -39,7 +39,7 @@ export default async function handler(req,res){
  if(req.method!=="POST")return res.status(405).json({error:"Methode nicht erlaubt"});
  let body=req.body;if(typeof body==="string"){try{body=JSON.parse(body)}catch{return res.status(400).json({error:"Ungültige Anfrage"})}}
  const title=clean(body?.title||"").slice(0,300);
- const description=clean(body?.description||"").slice(0,7000);
+ const description=clean(body?.description||"").replace(/^[\s\-–—•|]+$/g,"").slice(0,7000);
  const link=clean(body?.link||"");
  if(!title)return res.status(400).json({error:"Titel fehlt"});
  const q=encodeURIComponent(title);
@@ -56,7 +56,7 @@ export default async function handler(req,res){
    }).filter(x=>x.text.length>70&&x.score>=0.25).sort((a,b)=>b.score-a.score).slice(0,8);
   }
  }catch(error){console.error("Artikelrecherche:",error.message)}
- const pageText=await fetchPageText(link);
+ const pageText=(await fetchPageText(link)).replace(/(^|\n)\s*[-–—•|]+\s*(?=\n|$)/g," ").trim();
  const pieces=[];
  if(description.length>90)pieces.push(description);
  if(pageText.length>120)pieces.push(pageText);
