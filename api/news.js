@@ -1,4 +1,3 @@
-
 const FEEDS = [
   { url: "https://www.stol.it/feed", source: "STOL", category: "suedtirol", language: null },
   { url: "https://rss.orf.at/suedtirol.xml", source: "ORF Südtirol", category: "suedtirol", language: null },
@@ -15,7 +14,7 @@ const MAX_PAGE_LOOKUPS = 35;
 const MAX_RELATED_LOOKUPS = 25;
 const MAX_IMAGE_LOOKUPS = 75;
 
-const usedImageUrls = new Set();
+// Bild-URLs werden pro API-Anfrage getrennt verwaltet.
 
 function decode(value = "") {
   const entities = {
@@ -630,43 +629,29 @@ function imageSearchTerms(item) {
     .replace(/\s+/g, " ")
     .trim();
 
-  const words = title.split(" ").filter(word => word.length > 3);
-  const shortTitle = words.slice(0, 7).join(" ");
+  const stopwords = new Set([
+    "der", "die", "das", "den", "dem", "des", "ein", "eine", "einer",
+    "eines", "und", "oder", "mit", "für", "von", "bei", "nach", "aus",
+    "auf", "über", "unter", "wird", "werden", "ist", "sind", "the",
+    "and", "for", "with", "from", "this", "that", "into", "about"
+  ]);
+  const words = title.split(/\s+/)
+    .filter(word => word.length > 3 && !stopwords.has(word.toLowerCase()));
+  const focused = words.slice(0, 6).join(" ");
 
   const categoryTerms = {
-    suedtirol: [
-      "South Tyrol Italy",
-      "Bolzano South Tyrol",
-      "Dolomites South Tyrol"
-    ],
-    italien: [
-      "Italy news",
-      "Italian city Italy",
-      "Italy government"
-    ],
-    welt: [
-      "international news",
-      "world politics",
-      "international events"
-    ],
-    sport: [
-      "football sports",
-      "international sport competition",
-      "sports stadium"
-    ]
+    suedtirol: ["South Tyrol Alto Adige", "Bolzano South Tyrol", "Dolomites"],
+    italien: ["Italy", "Rome Italy", "Italian government"],
+    welt: ["international news photography", "world events"],
+    sport: ["sports competition", "football match", "sports stadium"]
   };
 
   const terms = [];
-
-  if (shortTitle.length >= 5) terms.push(shortTitle);
-
-  if (words.length >= 2) {
-    terms.push(words.slice(0, 4).join(" "));
-  }
-
+  if (focused.length >= 5) terms.push(focused);
+  if (words.length >= 2) terms.push(words.slice(0, 3).join(" "));
   terms.push(...(categoryTerms[item.category] || categoryTerms.welt));
 
-  return [...new Set(terms)].slice(0, 4);
+  return [...new Set(terms)].slice(0, 5);
 }
 
 function imageKey(value) {
@@ -678,7 +663,7 @@ function imageKey(value) {
   }
 }
 
-async function searchCommonsImage(query) {
+async function searchCommonsImage(query, usedUrls) {
   try {
     const params = new URLSearchParams({
       action: "query",
@@ -714,17 +699,10 @@ async function searchCommonsImage(query) {
 
       if (!info) continue;
 
-      const metadata = info.extmetadata || {};
-      const license = clean(metadata.LicenseShortName?.value || "").toLowerCase();
-
-      const isFreeLicense =
-        license.includes("cc0") ||
-        license.includes("public domain") ||
-        license.includes("cc by") ||
-        license.includes("cc-by") ||
-        license.includes("pd");
-
-      if (!isFreeLicense) continue;
+      // Wikimedia Commons enthält frei lizenzierte bzw. gemeinfreie Medien.
+      // Ein fehlendes Lizenz-Kurzlabel in der API-Antwort darf ein Bild
+      // nicht fälschlich komplett ausschließen.
+      if (info.mime && !info.mime.startsWith("image/")) continue;
 
       const imageUrl = safeUrl(info.thumburl || info.url);
 
@@ -732,7 +710,7 @@ async function searchCommonsImage(query) {
 
       const key = imageKey(imageUrl);
 
-      if (usedImageUrls.has(key)) continue;
+      if (usedUrls.has(key)) continue;
 
       const width = Number(info.thumbwidth || info.width || 0);
       const height = Number(info.thumbheight || info.height || 0);
@@ -767,11 +745,11 @@ async function searchCommonsImage(query) {
   }
 }
 
-async function findReplacementImage(item) {
+async function findReplacementImage(item, usedUrls) {
   const terms = imageSearchTerms(item);
 
   for (const query of terms) {
-    const results = await searchCommonsImage(query);
+    const results = await searchCommonsImage(query, usedUrls);
 
     if (!results.length) continue;
 
@@ -785,11 +763,11 @@ async function findReplacementImage(item) {
     for (const result of results) {
       const key = imageKey(result.url);
 
-      if (usedImageUrls.has(key)) continue;
+      if (usedUrls.has(key)) continue;
 
       // Sofort reservieren, damit parallele Suchen
       // nicht dasselbe Bild auswählen.
-      usedImageUrls.add(key);
+      usedUrls.add(key);
 
       return result.url;
     }
@@ -798,9 +776,7 @@ async function findReplacementImage(item) {
   return "";
 }
 
-async function addMissingImages(items) {
-  usedImageUrls.clear();
-
+async function addMissingImages(items, usedUrls) {
   const seenImages = new Set();
   const needsImage = [];
 
@@ -822,14 +798,14 @@ async function addMissingImages(items) {
     } else {
       item.image = image;
       seenImages.add(key);
-      usedImageUrls.add(key);
+      usedUrls.add(key);
     }
   }
 
   const missing = needsImage.slice(0, MAX_IMAGE_LOOKUPS);
 
   await processWithLimit(missing, 5, async item => {
-    const replacement = await findReplacementImage(item);
+    const replacement = await findReplacementImage(item, usedUrls);
 
     if (replacement) {
       item.image = replacement;
@@ -848,7 +824,7 @@ async function addMissingImages(items) {
 // NACHRICHTEN VERBESSERN
 // ------------------------------------
 
-async function enrichItems(items) {
+async function enrichItems(items, usedUrls) {
   const candidates = items
     .filter(item =>
       !item.image ||
@@ -880,7 +856,7 @@ async function enrichItems(items) {
 
   // Erst nach dem Abrufen der Originalbilder werden
   // fehlende und doppelte Bilder ersetzt.
-  await addMissingImages(items);
+  await addMissingImages(items, usedUrls);
 
   const relatedCandidates = items
     .filter(item => item.title && item.link)
@@ -956,8 +932,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    usedImageUrls.clear();
-
+    const usedUrls = new Set();
     const feedResults = await Promise.all(FEEDS.map(fetchFeed));
 
     let items = removeDuplicates(feedResults.flat());
@@ -966,7 +941,7 @@ export default async function handler(req, res) {
       (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0)
     );
 
-    await enrichItems(items);
+    await enrichItems(items, usedUrls);
 
     const finalItems = await processWithLimit(items, 4, async item => {
       const [title, description] = await Promise.all([
