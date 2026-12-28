@@ -957,7 +957,7 @@ function getDescription(item){
  const raw=cleanText(item.description||item.summary||"");
  return raw&&!/^[-–—•|\\s]+$/.test(raw)
   ? raw
-  : "Weitere bestätigte Informationen konnten zu dieser Meldung derzeit nicht gefunden werden.";
+  : "Der ausführliche Nachrichtenbericht wird recherchiert …";
 }
 function getDate(item){
  const d=new Date(item.date||"");
@@ -1211,6 +1211,48 @@ function restartRefresh(){
  const minutes=Number(settings.refresh);
  if(minutes>0)refreshTimer=setInterval(()=>loadNews(false),minutes*60000);
 }
+let reportQueueRunning=false;
+const reportRequests=new Set();
+async function researchMissingReports(){
+ if(reportQueueRunning)return;
+ reportQueueRunning=true;
+ try{
+  let pending=allNews.filter(item=>{
+   const id=getId(item);
+   return id&&!cleanText(item.description||item.summary||"")&&!reportRequests.has(id);
+  });
+  while(pending.length){
+   let cursor=0;
+   const worker=async()=>{
+    while(cursor<pending.length){
+     const item=pending[cursor++];
+     const id=getId(item);
+     if(!id||reportRequests.has(id))continue;
+     reportRequests.add(id);
+     try{
+      const response=await fetch("/api/article",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:item.title,description:item.description||item.summary||item.content||item.contentSnippet||"",link:item.link||"",language:item.language||"auto"}),signal:AbortSignal.timeout(55000)});
+      const data=await response.json();
+      const report=cleanText(data.report||"");
+      if(response.ok&&report.length>80&&!/^[-–—•|\\s]+$/.test(report)){
+       item.description=report;
+      }else{
+       item.description="Zu dieser Meldung konnten trotz weiterer Suche keine ausreichenden überprüfbaren Informationen abgerufen werden. Deshalb wird kein Bericht mit erfundenen Einzelheiten angezeigt.";
+      }
+     }catch(error){
+      console.error("Automatische Nachrichtenrecherche:",error);
+      item.description="Die Recherche zu dieser Meldung ist momentan fehlgeschlagen. Bitte später erneut aktualisieren.";
+     }
+     if(allNews.some(current=>getId(current)===id))renderNews();
+    }
+   };
+   await Promise.all(Array.from({length:3},()=>worker()));
+   pending=allNews.filter(item=>{
+    const id=getId(item);
+    return id&&!cleanText(item.description||item.summary||"")&&!reportRequests.has(id);
+   });
+  }
+ }finally{reportQueueRunning=false;}
+}
 async function loadNews(force=false){
  const button=document.getElementById("refreshButton");
  if(force){
@@ -1230,6 +1272,7 @@ async function loadNews(force=false){
    if(fresh)new Notification("Neue Nachricht auf SÜDTIROL+",{body:cleanText(fresh.title)});
   }
   renderNews();
+  researchMissingReports();
   document.getElementById("lastUpdated").textContent=
    "Zuletzt aktualisiert: "+new Date(data.updated||Date.now()).toLocaleString("de-DE");
   if(force)toast("Nachrichten aktualisiert");
