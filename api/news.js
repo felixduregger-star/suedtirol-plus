@@ -1054,7 +1054,7 @@ export default async function handler(req, res) {
               messages: [
                 {
                   role: "system",
-                  content: "Du bist Nachrichtenredakteur. Schreibe einen vollständigen, flüssigen deutschen Nachrichtenbericht in mehreren zusammenhängenden Sätzen. Keine Aufzählungen, keine Quellenhinweise, keine Mediennamen und keine Wiederholung der Überschrift als Ersatztext. Verwende ausschließlich die gelieferten Fakten. Erfinde keine Einzelheiten. Wenn die Texte nicht genügend Fakten enthalten, schreibe nur einen kurzen, sachlichen Bericht aus den tatsächlich vorhandenen Informationen."
+                  content: "Du bist Nachrichtenredakteur von SÜDTIROL+. Verfasse einen ausführlichen, gut verständlichen deutschen Nachrichtenbericht in natürlicher journalistischer Prosa. Schreibe mehrere zusammenhängende Absätze und – sofern das Material genügend Fakten enthält – mindestens fünf bis sieben vollständige, informative Sätze (ungefähr 150 bis 250 Wörter). Erkläre konkret, was geschehen ist, wer beteiligt ist, welche wichtigen Einzelheiten bekannt sind und welche Hintergründe oder Folgen sich aus dem Material ergeben. Verknüpfe die Informationen sinnvoll zu einem eigenständigen Text statt einzelne Meldungsschnipsel aneinanderzureihen. Keine Aufzählungen, keine Quellen- oder Mediennamen, keine Links, keine leeren Einleitungssätze und keine bloße Wiederholung der Überschrift. Verwende ausschließlich die gelieferten Fakten. Erfinde keine Einzelheiten, Zahlen, Namen, Zitate oder Zusammenhänge. Wenn tatsächlich nur wenige Fakten vorliegen, schreibe einen kürzeren, aber konkreten Bericht statt Text künstlich aufzublähen."
                 },
                 {
                   role: "user",
