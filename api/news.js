@@ -1,3 +1,4 @@
+
 const FEEDS = [
   { url: "https://www.stol.it/feed", source: "STOL", category: "suedtirol", language: null },
   { url: "https://rss.orf.at/suedtirol.xml", source: "ORF Südtirol", category: "suedtirol", language: null },
@@ -9,12 +10,10 @@ const FEEDS = [
 ];
 
 const MAX_ITEMS_PER_FEED = 10;
-const MAX_DESCRIPTION_LENGTH = 3600;
+const MAX_DESCRIPTION_LENGTH = 6000;
 const MAX_PAGE_LOOKUPS = 35;
 const MAX_RELATED_LOOKUPS = 25;
 const MAX_IMAGE_LOOKUPS = 75;
-
-// Bild-URLs werden pro API-Anfrage getrennt verwaltet.
 
 function decode(value = "") {
   const entities = {
@@ -465,7 +464,7 @@ async function translateText(value, language) {
       "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" +
       language +
       "&tl=de&dt=t&q=" +
-      encodeURIComponent(original.slice(0, 4500));
+      encodeURIComponent(original.slice(0, 7000));
 
     const response = await fetch(url, {
       signal: AbortSignal.timeout(8000)
@@ -519,7 +518,7 @@ function titleSimilarity(original, candidate) {
   return matches / Math.min(a.size, 8);
 }
 
-function shortSnippet(value, maxWords = 65) {
+function shortSnippet(value, maxWords = 85) {
   return clean(value).split(/\s+/).filter(Boolean).slice(0, maxWords).join(" ").trim();
 }
 
@@ -583,7 +582,7 @@ async function fetchRelatedSummary(item) {
         continue;
       }
 
-      const snippet = shortSnippet(description, 65);
+      const snippet = shortSnippet(description, 85);
 
       if (!snippet || snippet.length < 45) continue;
 
@@ -609,7 +608,7 @@ async function fetchRelatedSummary(item) {
       usedSources.add(key);
       unique.push(match);
 
-      if (unique.length >= 3) break;
+      if (unique.length >= 4) break;
     }
 
     return unique;
@@ -698,10 +697,6 @@ async function searchCommonsImage(query, usedUrls) {
       const info = page.imageinfo?.[0];
 
       if (!info) continue;
-
-      // Wikimedia Commons enthält frei lizenzierte bzw. gemeinfreie Medien.
-      // Ein fehlendes Lizenz-Kurzlabel in der API-Antwort darf ein Bild
-      // nicht fälschlich komplett ausschließen.
       if (info.mime && !info.mime.startsWith("image/")) continue;
 
       const imageUrl = safeUrl(info.thumburl || info.url);
@@ -765,10 +760,7 @@ async function findReplacementImage(item, usedUrls) {
 
       if (usedUrls.has(key)) continue;
 
-      // Sofort reservieren, damit parallele Suchen
-      // nicht dasselbe Bild auswählen.
       usedUrls.add(key);
-
       return result.url;
     }
   }
@@ -792,7 +784,6 @@ async function addMissingImages(items, usedUrls) {
     const key = imageKey(image);
 
     if (seenImages.has(key)) {
-      // Doppelte RSS-Bilder werden durch eigene Bilder ersetzt.
       item.image = "";
       needsImage.push(item);
     } else {
@@ -854,8 +845,6 @@ async function enrichItems(items, usedUrls) {
     }
   });
 
-  // Erst nach dem Abrufen der Originalbilder werden
-  // fehlende und doppelte Bilder ersetzt.
   await addMissingImages(items, usedUrls);
 
   const relatedCandidates = items
