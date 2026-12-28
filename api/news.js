@@ -922,7 +922,32 @@ export default async function handler(req, res) {
     // Feeds parallel laden und die Nachrichten sofort zurückgeben.
     // Aufwendige Artikel-, Bild- und Zusatzrecherchen laufen nicht mehr
     // innerhalb dieses zeitkritischen API-Aufrufs.
-    const feedResults = await Promise.all(FEEDS.map(fetchFeed));
+    const feedResults = await Promise.all(FEEDS.map(async feed => {
+      const feedItems = await fetchFeed(feed);
+
+      // Englische und italienische Meldungen bereits beim Laden ins Deutsche übersetzen.
+      // Die Begrenzung verhindert zu viele gleichzeitige Übersetzungsanfragen.
+      if (!feed.language) return feedItems;
+
+      return processWithLimit(feedItems, 4, async item => {
+        const [translatedTitle, translatedDescription] = await Promise.all([
+          translateText(item.title, feed.language),
+          translateText(item.description, feed.language)
+        ]);
+
+        const titleOK = translatedTitle && translatedTitle !== item.title;
+        const descriptionOK = !item.description ||
+          (translatedDescription && translatedDescription !== item.description);
+
+        return {
+          ...item,
+          title: titleOK ? translatedTitle : item.title,
+          description: descriptionOK ? translatedDescription : item.description,
+          language: titleOK && descriptionOK ? "de" : feed.language,
+          translationFailed: !(titleOK && descriptionOK)
+        };
+      });
+    }));
     let items = removeDuplicates(feedResults.flat());
 
     items.sort((a, b) =>
@@ -943,6 +968,8 @@ export default async function handler(req, res) {
       videoType: item.videoType || "",
       source: item.source,
       category: item.category,
+      language: item.language || "de",
+      translationFailed: Boolean(item.translationFailed),
       additionalSources: []
     }));
 
