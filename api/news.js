@@ -3,26 +3,22 @@ const FEEDS = [
   {
     url: "https://www.stol.it/feed",
     source: "STOL",
-    category: "Südtirol",
-    translate: false
+    category: "Südtirol"
   },
   {
     url: "https://www.rainews.it/rss/tutti",
     source: "Rai News",
-    category: "Italien",
-    translate: true
+    category: "Italien"
   },
   {
     url: "https://www.tagesschau.de/xml/rss2",
     source: "Tagesschau",
-    category: "Welt",
-    translate: false
+    category: "Welt"
   },
   {
     url: "https://www.euronews.com/rss?format=mrss&level=theme&name=sport",
     source: "Euronews",
-    category: "Sport",
-    translate: true
+    category: "Sport"
   }
 ];
 
@@ -116,7 +112,6 @@ function extractImage(item) {
   return "";
 }
 
-// Kurze Beschreibung aus den Metadaten einer Artikelseite holen
 function extractMetaDescription(html) {
   const tags = html.match(/<meta\b[^>]*>/gi) || [];
 
@@ -148,75 +143,14 @@ async function fetchArticleDescription(link) {
         "User-Agent": "Mozilla/5.0 (compatible; SuedtirolPlus/1.0)",
         "Accept": "text/html"
       },
-      signal: AbortSignal.timeout(9000)
+      signal: AbortSignal.timeout(8000)
     });
 
     if (!response.ok) return "";
 
-    const html = await response.text();
-    return extractMetaDescription(html);
-  } catch (error) {
-    console.error("Artikelbeschreibung nicht verfügbar:", error);
+    return extractMetaDescription(await response.text());
+  } catch {
     return "";
-  }
-}
-
-// Übersetzung in kleinere Textabschnitte aufteilen
-function splitText(text, maxLength = 450) {
-  const words = text.split(/\s+/);
-  const chunks = [];
-  let current = "";
-
-  for (const word of words) {
-    if ((current + " " + word).trim().length > maxLength && current) {
-      chunks.push(current);
-      current = word;
-    } else {
-      current = (current + " " + word).trim();
-    }
-  }
-
-  if (current) chunks.push(current);
-  return chunks;
-}
-
-// Übersetzung über MyMemory
-async function translateToGerman(text) {
-  const original = cleanText(text);
-  if (!original) return "";
-
-  try {
-    const chunks = splitText(original);
-    const translated = [];
-
-    for (const chunk of chunks) {
-      const url =
-        "https://api.mymemory.translated.net/get?q=" +
-        encodeURIComponent(chunk) +
-        "&langpair=auto|de";
-
-      const response = await fetch(url, {
-        signal: AbortSignal.timeout(10000)
-      });
-
-      if (!response.ok) {
-        throw new Error("Übersetzungsdienst nicht erreichbar");
-      }
-
-      const data = await response.json();
-      const result = data?.responseData?.translatedText;
-
-      if (!result || data.responseStatus !== 200) {
-        throw new Error("Übersetzung nicht verfügbar");
-      }
-
-      translated.push(cleanText(result));
-    }
-
-    return translated.join(" ");
-  } catch (error) {
-    console.error("Übersetzung fehlgeschlagen:", error);
-    return original;
   }
 }
 
@@ -246,8 +180,7 @@ function parseFeed(xml, feed) {
       date,
       image: extractImage(item),
       source: feed.source,
-      category: feed.category,
-      translate: feed.translate
+      category: feed.category
     };
   }).filter(item => item.title && item.link);
 }
@@ -269,15 +202,14 @@ async function fetchFeed(feed) {
     const xml = await response.text();
     const items = parseFeed(xml, feed);
 
-    // Bei STOL fehlende Beschreibungen ergänzen
-    if (feed.source === "STOL") {
+    // Fehlende Südtirol-Texte ergänzen
+    if (feed.category === "Südtirol") {
       return Promise.all(items.map(async item => {
-        const missing =
+        if (
           !item.description ||
           item.description === "-" ||
-          item.description.length < 25;
-
-        if (missing) {
+          item.description.length < 25
+        ) {
           const fallback = await fetchArticleDescription(item.link);
           if (fallback) item.description = fallback;
         }
@@ -293,18 +225,83 @@ async function fetchFeed(feed) {
   }
 }
 
-async function finalizeItem(item) {
-  let title = cleanText(item.title);
-  let description = cleanText(item.description);
+// Text in überschaubare Abschnitte teilen
+function splitText(text, maxLength = 450) {
+  const words = text.split(/\s+/);
+  const chunks = [];
+  let current = "";
 
-  // Italienische und englische Quellen übersetzen
-  if (item.translate) {
-    title = await translateToGerman(title);
-
-    if (description && description !== "-") {
-      description = await translateToGerman(description);
+  for (const word of words) {
+    if ((current + " " + word).trim().length > maxLength && current) {
+      chunks.push(current);
+      current = word;
+    } else {
+      current = (current + " " + word).trim();
     }
   }
+
+  if (current) chunks.push(current);
+  return chunks;
+}
+
+// Übersetzung immer in Richtung Deutsch
+async function translateToGerman(value) {
+  const original = cleanText(value);
+  if (!original) return "";
+
+  const chunks = splitText(original);
+  const translated = [];
+
+  for (const chunk of chunks) {
+    let success = false;
+
+    // Zwei Versuche bei vorübergehenden Fehlern
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const url =
+          "https://api.mymemory.translated.net/get?q=" +
+          encodeURIComponent(chunk) +
+          "&langpair=auto|de";
+
+        const response = await fetch(url, {
+          signal: AbortSignal.timeout(12000)
+        });
+
+        if (!response.ok) {
+          throw new Error("Übersetzungsdienst nicht erreichbar");
+        }
+
+        const data = await response.json();
+        const result = data?.responseData?.translatedText;
+
+        if (
+          data?.responseStatus !== 200 ||
+          !result ||
+          result === chunk
+        ) {
+          throw new Error("Keine gültige Übersetzung erhalten");
+        }
+
+        translated.push(cleanText(result));
+        success = true;
+        break;
+      } catch (error) {
+        console.error("Übersetzungsversuch fehlgeschlagen:", error);
+      }
+    }
+
+    // Original behalten, falls beide Versuche fehlschlagen
+    if (!success) {
+      translated.push(chunk);
+    }
+  }
+
+  return translated.join(" ");
+}
+
+async function finalizeItem(item) {
+  const title = await translateToGerman(item.title);
+  const description = await translateToGerman(item.description);
 
   return {
     title,
@@ -344,7 +341,6 @@ export default async function handler(req, res) {
         new Date(a.date).getTime();
     });
 
-    // Übersetzungen parallel ausführen
     const finalItems = await Promise.all(
       uniqueItems.map(finalizeItem)
     );
