@@ -1036,7 +1036,7 @@ export default async function handler(req, res) {
         )) uniqueParts.push(part);
       }
 
-      const researchText = uniqueParts.join("\\n\\n");
+      const researchText = uniqueParts.join("\n\n");
       const key = process.env.OPENAI_API_KEY;
       if (key && researchText.length > 160) {
         try {
@@ -1058,7 +1058,7 @@ export default async function handler(req, res) {
                 },
                 {
                   role: "user",
-                  content: "Überschrift: " + item.title + "\\n\\nArtikelmaterial:\\n" + researchText.slice(0, 12000)
+                  content: "Überschrift: " + item.title + "\n\nArtikelmaterial:\n" + researchText.slice(0, 12000)
                 }
               ]
             })
