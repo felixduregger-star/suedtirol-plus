@@ -538,36 +538,9 @@ function extractRelatedSource(entry) {
   };
 }
 
-async function fetchArticleText(link) {
-  const url = safeUrl(link);
-  if (!url) return "";
-  try {
-    const response = await fetch(url, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; SuedtirolPlus/2.0)",
-        "Accept": "text/html,application/xhtml+xml"
-      },
-      redirect: "follow",
-      signal: AbortSignal.timeout(8500)
-    });
-    if (!response.ok) return "";
-    const html = await response.text();
-    const articleMatch = html.match(/<(?:article|main)\b[\s\S]*?<\/(?:article|main)>/i);
-    const section = articleMatch ? articleMatch[0] : html;
-    const paragraphs = [...section.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)]
-      .map(match => clean(match[1]))
-      .filter(text => text.length >= 65)
-      .filter(text => !/cookie|datenschutz|newsletter|abonnieren|werbung|javascript|einwilligung/i.test(text));
-    const unique = [];
-    for (const paragraph of paragraphs) {
-      if (!unique.some(existing => existing === paragraph)) unique.push(paragraph);
-    }
-    const result = unique.join(" ");
-    return result.length >= 180 ? limit(result, 8500) : "";
-  } catch (error) {
-    console.error("Artikeltext:", error.message);
-    return "";
-  }
+async function fetchArticleText() {
+  // Absichtlich deaktiviert: nur kurze RSS-Ausschnitte und Fakten-Snippets verwenden.
+  return "";
 }
 
 async function fetchRelatedSummary(item) {
